@@ -45,6 +45,7 @@ from world import World
 from views import NetworkView, ChartsView, DiaryView, BusinessView, NewspaperView, PeopleView, \
     linkify, draw_links, LINK
 import persistence
+import views
 import streets
 from town import MAP_W, MAP_H, PLACE_INFO
 
@@ -120,6 +121,7 @@ class Viewer:
         self.sel = None              # ("person", Life) | ("place", Place) | ("bus", Bus) | ("stop", Stop)
         self.rows = []               # clickable name rows in the panel: (Rect, Life)
         self.links = []              # clickable names in text: (Rect, ("person", Life) | ("place", Place))
+        self.fav_rect = None         # the star next to the selected person's name
         self.bus_screen = {}         # bus id -> drawn position (for clicking)
         self.show_talk = False
         self.show_routes = False     # R: show the bus routes on the roads
@@ -365,6 +367,8 @@ class Viewer:
             self.flash(f"{self.selected.person.name} has moved away")
             self.sel = None
         self.links = []
+        self.fav_rect = None
+        views.FAVS = w.favourites
         if self.mode != "map":
             diary = self.views["diary"]
             diary.place = self.sel[1] if self.sel and self.sel[0] == "place" else None
@@ -389,7 +393,8 @@ class Viewer:
         for bus in w.buses:
             for l in bus.passengers:
                 on_bus.add(l.person.id)
-        # People
+        # People (favourites get a gold ring)
+        favs = w.favourites
         for l in w.lives:
             pos = self._person_pos(l, alpha)
             positions[l.person.id] = pos
@@ -398,6 +403,8 @@ class Viewer:
             cat = w.status_at(l, alpha)[1]
             r = 3 if cat in ("sleep", "home") else 4
             pygame.draw.circle(scr, COLOURS[cat], pos, r)
+            if l.person.id in favs:
+                pygame.draw.circle(scr, views.GOLD, pos, r + 3, 2)
             if cat == "travel":
                 pygame.draw.circle(scr, (60, 60, 60), pos, r, 1)
         # Conversations
@@ -967,6 +974,13 @@ class Viewer:
 
     def _person_panel(self, l, x, y):
         w, p = self.world, l.person
+        name_w = self.f_mid.size(p.name)[0]
+        fav = p.id in w.favourites
+        self.fav_rect = pygame.Rect(x + name_w + 4, y, 18, 18)
+        views.draw_star(self.screen, self.fav_rect.centerx, self.fav_rect.centery, 7, filled=fav)
+        if self.fav_rect.collidepoint(pygame.mouse.get_pos()):
+            self._text("favourite (F)" if not fav else "remove favourite (F)", self.fav_rect.right + 4,
+                       y + 3, self.f_small, DIM)
         y = self._text(p.name, x, y, self.f_mid)
         y = self._text(f"{p.age(w.now)} · {l.describe_role()}", x, y, self.f_small, DIM)
         hh = [m.person.first_name for m in l.household if m is not l]
@@ -1106,7 +1120,22 @@ class Viewer:
             return "place", nature
         return None, None
 
+    def toggle_favourite(self, l=None):
+        l = l or self.selected
+        if l is None:
+            return
+        favs = self.world.favourites
+        if l.person.id in favs:
+            favs.discard(l.person.id)
+            self.flash(f"{l.person.name} is no longer a favourite")
+        else:
+            favs.add(l.person.id)
+            self.flash(f"{l.person.name} is a favourite")
+
     def click(self, pos):
+        if self.fav_rect is not None and self.fav_rect.collidepoint(pos) and self.selected is not None:
+            self.toggle_favourite()
+            return
         if pos[1] >= MAP_H and pos[0] < MAP_W:
             for r, _label, action in self._button_rects():
                 if r.collidepoint(pos):
@@ -1229,6 +1258,8 @@ def main():
                     viewer.show_talk = False
                 elif ev.key == pygame.K_t:
                     viewer.show_talk = not viewer.show_talk
+                elif ev.key == pygame.K_f:
+                    viewer.toggle_favourite()
                 elif ev.key == pygame.K_r:
                     viewer.show_routes = not viewer.show_routes
                 elif ev.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN, pygame.K_LEFT, pygame.K_RIGHT) \

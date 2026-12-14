@@ -165,6 +165,7 @@ class World:
         self.talking = {}                         # frozenset(ids) -> end tick (for drawing)
         self.stats = Counter()
         self.showing = []
+        self.favourites = set()                   # person ids starred in the viewer
         self.social.setup_clubs()
         self.baseball = Baseball(self)
         self._new_day()

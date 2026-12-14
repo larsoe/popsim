@@ -501,6 +501,39 @@ def linkify(text, ids, world):
 LINK = (40, 70, 170)
 
 
+def _starred(units, n):
+    """Does units[n] end a link to a favourite person?"""
+    part, tgt = units[n]
+    if tgt is None or tgt[0] != "person" or tgt[1].person.id not in FAVS or part.isspace():
+        return False
+    return n + 1 >= len(units) or units[n + 1][1] is not tgt and not (
+        units[n + 1][0].isspace() and n + 2 < len(units) and units[n + 2][1] is tgt)
+
+
+def _is_last(line, part, tgt):
+    """Is `part` the last piece of the link `tgt` on this line?"""
+    i = next(k for k, (p, t) in enumerate(line) if p is part and t is tgt)
+    rest = [t for p, t in line[i + 1:] if not p.isspace()]
+    return not rest or rest[0] is not tgt
+
+
+FAVS = set()          # person ids marked as favourites (set by the viewer each frame)
+GOLD = (230, 170, 30)
+
+
+def draw_star(screen, cx, cy, r, filled=True, colour=GOLD):
+    """A five-pointed star centred at (cx, cy)."""
+    import math
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    if filled:
+        pygame.draw.polygon(screen, colour, pts)
+    pygame.draw.polygon(screen, (150, 110, 20) if filled else (160, 160, 160), pts, 1)
+
+
 def draw_links(screen, segs, font, x, y, width, links, colour=TEXT, indent=24, max_y=None):
     """Draw text pieces wrapped to `width`; clickable pieces are blue and
     underlined under the mouse, and their rectangles are added to `links`
@@ -511,8 +544,10 @@ def draw_links(screen, segs, font, x, y, width, links, colour=TEXT, indent=24, m
             if part:
                 units.append((part, tgt))
     lines, cur, w = [], [], 0
-    for part, tgt in units:
+    for n, (part, tgt) in enumerate(units):
         pw = font.size(part)[0]
+        if _starred(units, n):
+            pw += 10
         if part.isspace():
             if not cur:
                 continue
@@ -541,6 +576,10 @@ def draw_links(screen, segs, font, x, y, width, links, colour=TEXT, indent=24, m
                     pygame.draw.line(screen, col, (r.left, r.bottom - 2), (r.right, r.bottom - 2))
             screen.blit(img, (cx, y))
             cx += img.get_width()
+            if tgt is not None and tgt[0] == "person" and tgt[1].person.id in FAVS and \
+                    _is_last(line, part, tgt):
+                draw_star(screen, cx + 5, y + lh / 2, 4)
+                cx += 10
         y += lh
     return y
 
@@ -765,6 +804,8 @@ class PeopleView:
         self.rows = []                 # (Rect, Life)
         self.letters = []              # (Rect, row index)
         self.show_left = True
+        self.fav_only = False
+        self.fav_button = None
 
     def people(self):
         w = self.world
@@ -774,6 +815,8 @@ class PeopleView:
             if gone and l.role == "visitor":
                 continue                # hotel guests who went home
             if gone and not self.show_left:
+                continue
+            if self.fav_only and l.person.id not in w.favourites:
                 continue
             out.append(l)
         out.sort(key=lambda l: (l.person.last_name, l.person.first_name, l.person.id))
@@ -794,6 +837,19 @@ class PeopleView:
         summary = (f"{len(living) - guests} live in town · {guests} visitors · {away} away "
                    f"(boat or away game) · {left} have moved away (grey)")
         screen.blit(self.f.render(summary, True, DIM), (110, 15))
+        # Favourites only
+        label = f"Favourites ({len(w.favourites)})"
+        bw = self.f.size(label)[0] + 30
+        self.fav_button = pygame.Rect(MAP_W - 20 - bw, 36, bw, 22)
+        on = self.fav_only
+        pygame.draw.rect(screen, (70, 110, 190) if on else (240, 240, 245), self.fav_button, border_radius=4)
+        pygame.draw.rect(screen, (150, 150, 170), self.fav_button, 1, border_radius=4)
+        draw_star(screen, self.fav_button.left + 12, self.fav_button.centery, 6)
+        screen.blit(self.f.render(label, True, (255, 255, 255) if on else TEXT),
+                    (self.fav_button.left + 22, self.fav_button.top + 3))
+        if self.fav_only and not everyone:
+            screen.blit(self.f.render("No favourites yet: select someone and click the star next to their "
+                                      "name (or press F).", True, DIM), (20, 100))
         # Letters to jump to
         self.letters = []
         first = {}
@@ -811,7 +867,7 @@ class PeopleView:
                     pygame.draw.rect(screen, (225, 232, 248), r, border_radius=3)
             screen.blit(t, (x, y))
             x += t.get_width() + 10
-        cols = [("Name", 20), ("Age", 215), ("Job", 260), ("Home", 610), ("Mood", 800), ("", 880)]
+        cols = [("Name", 36), ("Age", 215), ("Job", 260), ("Home", 610), ("Mood", 800), ("", 880)]
         y = 66
         for name, x in cols:
             screen.blit(self.f.render(name, True, (60, 60, 140)), (x, y))
@@ -840,7 +896,9 @@ class PeopleView:
                 job = {"student": "student", "retired": "retired", "unemployed": "between jobs"}.get(l.role, l.role)
             mood_col = (60, 150, 60) if p.mood > 0.15 else (200, 80, 60) if p.mood < -0.15 else DIM
             note = "moved away" if gone else ("away with the team" if hasattr(l.away, "game") else "away on the boat") if l.away is not None else ""
-            cells = [(f"{p.last_name}, {p.first_name}", 20, grey if gone else LINK),
+            if p.id in w.favourites:
+                draw_star(screen, 25, y + self.ROW / 2 - 2, 5)
+            cells = [(f"{p.last_name}, {p.first_name}", 36, grey if gone else LINK),
                      (str(p.age(w.now)), 215, grey if gone else TEXT),
                      (job, 260, grey if gone else TEXT),
                      ("" if gone else l.home.name, 610, TEXT),
@@ -855,6 +913,10 @@ class PeopleView:
             screen.blit(t, t.get_rect(bottomright=(MAP_W - 20, MAP_H - 4)))
 
     def hit(self, pos):
+        if self.fav_button is not None and self.fav_button.collidepoint(pos):
+            self.fav_only = not self.fav_only
+            self.offset = 0
+            return None
         for r, n in self.letters:
             if r.collidepoint(pos):
                 self.offset = n
