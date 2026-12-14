@@ -448,6 +448,8 @@ class Social:
             evs += w.religion.season_events(date, first)
         if hasattr(w, "community"):
             evs += w.community.season_events(date, first)
+        if hasattr(w, "classes"):
+            evs += w.classes.season_events(date)
         if season == "Winter":
             for d in range(3):
                 evs.append(TownEvent("Christmas market", "market", first + 19 + d, 15 * H, 21 * H,
@@ -703,6 +705,8 @@ CLUBS = [
          kind="cinema", price=PRICE["cinema"]),
     dict(name="Sea Bathers", weekday=6, start=9 * H, end=10 * H, place="Sandvik Beach",
          kind="hobby", activity="Winter bathing", summer_activity="Sea swimming"),
+    dict(name="Photo Club", weekday=3, start=int(18.5 * H), end=int(20.5 * H), place="Community Centre",
+         kind="club_photo", topics=["Photography", "Art"]),
 ]
 
 
@@ -750,6 +754,9 @@ class Club:
             return {"fan": 0.4, "casual": -0.1}.get(p.attitude["film"], -1) + ext
         if self.kind == "club_books":
             return {"fan": 0.4, "casual": 0.0}.get(p.attitude["book"], -1) + ext
+        if self.kind == "club_photo":
+            topics = self.spec["topics"]
+            return max(p.interest(t) for t in topics) + 0.2 * p.extraversion - 0.15
         if self.kind == "club_quiz":
             topics = self.spec["topics"]
             return sum(p.interest(t) for t in topics) / len(topics) + 0.6 * p.extraversion - 0.1

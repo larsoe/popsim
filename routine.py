@@ -470,6 +470,9 @@ class Planner:
                 from market import VIEWING
                 cands.append((1.7, Block(VIEWING[0], VIEWING[1], "viewing", x.place,
                                          f"Viewing a house in {x.place.name}")))
+            for prio, course, label in world.classes.blocks(life, date):
+                cands.append((prio, Block(course.start, course.end, "class", course.place, label,
+                                          data={"course": course})))
             if world.community.christmas_eve(date) and life.role != "visitor":
                 cands.append((0.4, Block(17 * H, 21 * H, "christmas", life.home, "Christmas Eve dinner at home")))
             svc = world.religion.service_today(life, date)
@@ -766,6 +769,14 @@ class Planner:
         if vet is not None and pets is not None and "vet" not in used and pets.needs_vet(life) and fits(vet, 4):
             ill = next(pt for pt in pets.of(life) if pt.ill_since is not None)
             opts.append((8.0, "vet", vet, 4, {}, f"Taking {ill.name} to the vet"))
+
+        # The photo shop (photographers: a camera, prints)
+        ph = town.by_kind["photoshop"][0] if town.by_kind.get("photoshop") else None
+        cl = getattr(getattr(self, "world", None), "classes", None)
+        if ph is not None and cl is not None and "photoshop" not in used and cl.wants_photo_shop(life) \
+                and fits(ph, 3):
+            wgt = 0.35 if "camera" not in life.garden_kit else 0.05
+            opts.append((wgt, "photoshop", ph, 3, {}, f"At {ph.name}"))
 
         # The garden centre (plant lovers, and more in spring)
         gc = town.by_kind["garden"][0] if town.by_kind.get("garden") else None

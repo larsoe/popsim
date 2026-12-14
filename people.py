@@ -132,6 +132,7 @@ class Person:
     condition: str = None                              # a long-term condition (made up)
     checkup_day: int = 0
     reputation: float = 0.5                            # 0..1, what the town says about them (gossip.py)
+    photos: list = field(default_factory=list)         # their best photos: [(quality 0-10, title, day)]
     ledger: deque = field(default_factory=lambda: deque(maxlen=LEDGER_SIZE))
     # ^ every payment: (GameTime, kr (+ in, - out), what, where, kind) - kind "transfer" for savings
     skill: dict = field(default_factory=dict)          # work id -> 0..10 (games, activities)

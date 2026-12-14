@@ -169,7 +169,9 @@ class Newspaper:
                 if "checked out" in text or "packed up the tent" in text:
                     counts["guests"] += 1
             elif kind == "events":
-                if "cancelled" in text or text.startswith("No ") or "organising" in text:
+                if "is teaching" in text or "class" in text.lower() or "exhibition" in text:
+                    add("Arts", text, ids)
+                elif "cancelled" in text or text.startswith("No ") or "organising" in text:
                     add("What's on", text, ids)
                 elif "turned away" in text:
                     add("What's on", text, ids)
@@ -245,6 +247,11 @@ class Newspaper:
         if flu or sick:
             add("Health", f"{flu} people caught the flu this week" + (f"; {sick} sick days were taken" if sick else "")
                 + (". Wash your hands!" if flu > 10 else "."))
+        best = w.classes.weekly()
+        if best is not None and best[0] >= 6:
+            q, title, pid = best
+            if pid in w.everyone:
+                add("Arts", f"Photo of the week: '{title}' by {w.everyone[pid].person.name} ({q}/10).", [pid])
         if counts["new pets"]:
             add("Pets", f"{counts['new pets']} new pets found homes in town this week.")
         # Sports: the league table and the next game
@@ -396,7 +403,7 @@ class Newspaper:
 
         self._stats = Counter(w.stats)
         order = ["Politics", "Town talk", "Faith", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
-                 "Homes for sale", "Homes and rent", "Health", "Gardens", "Pets", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
+                 "Homes for sale", "Homes and rent", "Arts", "Health", "Gardens", "Pets", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
                  "Visitors", "Weather", "What's on"]
         for title in order:
             items = sec.get(title)

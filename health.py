@@ -39,7 +39,7 @@ VISIT = 120
 TRAINER = 400
 CLASSES = {   # weekday: (start hour, class)
     0: (18, "Spinning"), 1: (18, "Yoga"), 2: (18, "Spinning"), 3: (18, "Yoga"),
-    4: (18, "Climbing"), 5: (10, "Strength"), 6: (11, "Yoga"),
+    4: (18, "Spinning"), 5: (10, "Strength"), 6: (11, "Yoga"),
 }
 EXERCISE = {"hobby", "club", "gym", "dogwalk", "hobby_team"}
 

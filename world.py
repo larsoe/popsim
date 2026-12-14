@@ -71,6 +71,7 @@ from health import Health
 from market import Market
 from gossip import Gossip
 from community import Community
+from classes import Classes
 import routine as routine_mod
 
 # News that goes into the diary of a business it mentions (chit-chat and
@@ -191,6 +192,7 @@ class World:
         self.market = Market(self)
         self.gossip = Gossip(self)
         self.community = Community(self)
+        self.classes = Classes(self)
         self._new_day()
 
     # ---- helpers ----
@@ -363,6 +365,11 @@ class World:
         self.health.daily(date)
         self.market.daily(date)
         self.gossip.daily(date)
+        if date.day == 1 or not self.classes.courses and date.total_days == self.politics.start_day:
+            self.classes.plan_season(date)
+        for ev in self.social.events:
+            if ev.kind == "exhibition" and ev.day == date.total_days - 1 and not ev.cancelled:
+                self.classes.exhibition_done(ev)
         for l in self.lives:                      # wages for jobs they have left
             if l.owed:
                 self.economy.pay_wages(l, only_left=True)
@@ -1366,6 +1373,12 @@ class World:
         if b.kind == "viewing":
             self.market.at_viewing(l, b.place)
             return
+        if b.kind == "class":
+            self.classes.session(l, b.data["course"])
+            return
+        if b.kind == "photoshop":
+            self.classes.at_photo_shop(l, b.place)
+            return
         if b.kind == "doctor":
             self.health.at_doctor(l, b.place)
             return
@@ -1379,6 +1392,8 @@ class World:
             act = cat.works[b.data["activity"]]
             if act.title == "Gardening" and b.place is l.home:
                 self.garden.tended(l)
+            if act.title == "Outdoor photography":
+                self.classes.photograph(l, "hobby", b.place)
             self.health.exercised(l, act.extra.get("intensity"))
             new = not p.knows(act)
             o = p.experience(act, rng)
@@ -1440,6 +1455,8 @@ class World:
 
     def _event_done(self, l, ev):
         p, rng, cat = l.person, self.rng, self.catalog
+        if "camera" in l.garden_kit and rng.random() < 0.4:
+            self.classes.photograph(l, "event", ev.place, event=ev)
         works = [cat.works[w] for w in ev.works]
         if ev.kind == "concert" and works:
             heard = rng.sample(works, min(3, len(works)))
@@ -1782,4 +1799,5 @@ class World:
                 "team_bus": "travel", "vote": "social", "service": "social",
                 "restaurant": "social", "dinner": "social", "garden": "shopping",
                 "petshop": "shopping", "vet": "shopping", "dogwalk": "outdoor", "gym": "outdoor",
-                "doctor": "shopping", "viewing": "shopping", "christmas": "home"}.get(k, "home")
+                "doctor": "shopping", "viewing": "shopping", "christmas": "home", "class": "outdoor",
+                "photoshop": "shopping", "club_photo": "social", "exhibition": "culture"}.get(k, "home")

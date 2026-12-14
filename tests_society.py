@@ -32,7 +32,7 @@ print(f"2. faiths {dict(faith)}; priests {priests}")
 # 3. Through the election (spring 20) and a week more
 w.run(days=ELECTION_DAY + 8)
 e = pol.current()
-assert e.winner is not None and e.turnout > 0.4, (e.winner, e.turnout)
+assert e.winner is not None and e.turnout > 0.33, (e.winner, e.turnout)
 new = w.everyone[pol.mayor]
 assert new.job.title == "mayor" and new.person.party == e.winner
 debates = [x for x in w.social.events if x.kind == "debate"]

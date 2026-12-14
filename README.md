@@ -549,6 +549,51 @@ categories, that fell flat.
 For games and activities, skill colours the reply: "I can show you the ropes" (expert
 to beginner), "We should go together" (both skilled). This gives a small warmth bonus.
 
+## Pay day and taxes
+
+Wages build up during the week and are paid on Fridays at 16:00 (or when someone leaves a job).
+Taxes build up daily and are collected every 4 weeks, on the 1st of each season: from pocket
+money, then savings, then a bank loan. Businesses pay tax too.
+
+## Pets
+
+Dogs, cats and goldfish. Paws & Fins (Lakeside) sells food and pets; Fjord Vet Clinic (South
+Park) treats them. Dogs need two walks a day and are not allowed in flats. Pets cost money,
+ease loneliness and lift moods; friends feed them when the owners are away; litters happen,
+and neglected pets are rehomed.
+
+## Health and fitness
+
+Colds and flu (flu in fall and winter) spread between people who spend time together. Sick
+people stay home on 80% sick pay from the town. There are also injuries and long-term conditions
+with check-ups at the doctor. Fitness rises with exercise. Fjord Fitness offers a membership
+every 4 weeks or pay per visit, plus classes, personal trainers and climbing.
+
+## Homes for sale
+
+Houses can be owned; flats are rented. Homes for sale are listed in Monday's paper, shown at a
+Saturday viewing, and sold on Sunday to the best bid. Buyers pay a 15% deposit and the bank
+lends the rest. Missing two mortgage payments means the bank sells the house. Owners sell when
+they move or want something bigger.
+
+## Gossip, neighbours and holidays
+
+News spreads in conversations and gets twisted on the way. Some people make up rumours.
+Reputations go up and down, friends defend each other, and a business with a bad rumour is
+shunned for a while. Neighbours (same building or next door) greet each other, borrow things
+and sometimes fall out. Christmas: shopping, presents and dinner on Christmas Eve. Midsummer:
+a bonfire at Sandvik Beach. Summer street parties.
+
+## Evening classes and photography
+
+Each season, one evening a week, classes run at the Community Centre (photography, painting,
+pottery, choir), Bella Piazza (cooking), Millbrook Garden Centre (gardening) and Fjord Fitness
+(climbing). A class needs a teacher from town with skill 6.5 or more who is free that evening.
+Teachers are paid per class, and students pay a fee for the season. With no teacher or too few
+students there is no class. Photographers take pictures on outings, at classes and (with a
+camera from Snapshot Photo) at events. Their best photos show in their panel, and the best of
+the week is in the paper. The Photo Club meets on Thursdays and holds a seasonal exhibition.
+
 ## Tuning knobs
 
 - `town.py`: `STOPS`, `LINES`, `PLACES` (the map), `OPENING`, `BUS_EVERY`, `WALK_PX_PER_TICK`,

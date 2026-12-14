@@ -317,6 +317,28 @@ def guide(w):
                    f"{kr(VISIT)} a visit; a personal trainer {kr(TRAINER)}. Classes: {classes}.", []),
     ]))
 
+    # ---- Classes and photography ----
+    from classes import TEACHER_SKILL, FEE, TEACHER_PAY, CAMERA
+    cl = w.classes
+    days = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    running = []
+    for c in cl.courses:
+        t = w.everyone.get(c.teacher)
+        running.append((c.name, f"{days[c.weekday]}s {c.start // 6:02d}:00 at {c.place.name}, taught by "
+                                f"{t.person.name if t else '?'} ({len(c.students)} students)", [c.teacher]))
+    out.append(("Classes and photography", [
+        ("Evening classes", f"Every season, one evening a week: photography, painting, pottery and the choir at "
+                            f"the Community Centre; cooking at Bella Piazza, gardening at Millbrook Garden "
+                            f"Centre, climbing at Fjord Fitness. {kr(FEE)} for the season. A class needs a "
+                            f"teacher from town who is really good at it (skill {TEACHER_SKILL} or more), paid "
+                            f"{kr(TEACHER_PAY)} a class - no teacher, no class.", []),
+    ] + running + [
+        ("Photography", f"Photographers take pictures on their outings, at the photography class and (with a "
+                        f"camera from Snapshot Photo, {kr(CAMERA)}) at events. Their best photos are in their "
+                        f"panel; the best of the week is in the paper. The Photo Club meets on Thursday evenings "
+                        f"at the Community Centre and holds an exhibition each season if it has enough members.", []),
+    ]))
+
     # ---- Pets ----
     from pets import FOOD, GOLDFISH, BOWL, VET
     pets = w.pets.pets

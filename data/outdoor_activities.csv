@@ -26,6 +26,11 @@ Disc golf,Spring;Summer;Fall,Park,Solo;Pair;Group,Low,Day,Competition;Games;Summ
 Baseball,Spring;Summer;Fall,Baseball;Park,Group,High,Day,Team sports;Competition;Exercise
 Beach volleyball,Summer,Sea;Park,Group,High,Day,Team sports;Summer fun;Competition
 Picnicking,Spring;Summer,Park;Sea;Forest,Pair;Group,Low,Day,Food;Summer fun;Romance
-Outdoor photography,Spring;Summer;Fall;Winter,Forest;Mountain;Town;Sea,Solo;Pair,Low,Any,Art;Nature;Travel
+Outdoor photography,Spring;Summer;Fall;Winter,Forest;Mountain;Town;Sea,Solo;Pair,Low,Any,Photography;Art;Nature;Travel
 Stargazing,Fall;Winter,Countryside;Mountain,Solo;Pair,Low,Night,Space;Science;Romance
 Horse riding,Spring;Summer;Fall,Countryside;Forest,Solo;Pair;Group,Medium,Day,Animals;Adventure;Exercise
+Painting,Spring;Summer;Fall;Winter,Home;Class,Solo;Group,Low,Any,Art;Hobbies;Painting
+Cooking,Spring;Summer;Fall;Winter,Home;Class,Solo;Pair;Group,Low,Any,Food;Hobbies
+Pottery,Spring;Summer;Fall;Winter,Class,Solo;Group,Low,Any,Art;Hobbies;Crafts
+Choir singing,Spring;Summer;Fall;Winter,Class,Group,Low,Any,Music;Hobbies
+Indoor climbing,Spring;Summer;Fall;Winter,Gym,Solo;Pair;Group,High,Any,Exercise;Competition

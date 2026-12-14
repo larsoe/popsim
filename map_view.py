@@ -57,7 +57,7 @@ HOME_COL = (40, 110, 220)
 WORK_COL = (40, 160, 60)
 
 # Buttons in the bar: (label, action). None = a gap between groups.
-VERSION = "2026-12-14 o (money pages, meals, garden centre)"
+VERSION = "2026-12-14 p (pay, taxes, pets, health, homes for sale, gossip, holidays, classes)"
 
 BUTTONS = [("Map", "map"), ("Network", "network"), ("Charts", "charts"), ("Businesses", "business"),
            ("Diary", "diary"), ("Paper", "paper"), ("People", "people"), ("Guide", "guide"),
@@ -1135,6 +1135,17 @@ class Viewer:
                 n, what, true = rumours[0]
                 rep += f" · {n} people say they {what}" + ("" if true else " (not true)")
             for ln in wrap(rep, self.f_small, PANEL_W - 30):
+                y = self._text(ln, x, y, self.f_small, DIM)
+        cl = w.classes
+        for c in cl.courses:
+            if c.teacher == p.id:
+                y = self._text(f"Teaches the {c.name.lower()} at {c.place.name}", x, y, self.f_small, (60, 60, 140))
+            elif p.id in c.students:
+                y = self._text(f"Takes the {c.name.lower()} at {c.place.name}", x, y, self.f_small, (60, 60, 140))
+        if p.photos:
+            q, title, _ = p.photos[0]
+            cam = " (has a camera)" if "camera" in l.garden_kit else ""
+            for ln in wrap(f"Best photo: '{title}' ({q}/10){cam}", self.f_small, PANEL_W - 30):
                 y = self._text(ln, x, y, self.f_small, DIM)
         own = w.market.describe(l)
         if own:

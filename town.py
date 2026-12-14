@@ -316,7 +316,7 @@ PLACES = [
     ("Old Mill", "Millbrook Garden Centre", "garden", 75, 75, 3, "", (42, 26)),
     ("Lakeside", "Paws & Fins", "petshop", -70, 70, 2, "", None),
     ("South Park", "Fjord Vet Clinic", "vet", -120, -40, 3, "", (30, 20)),
-    ("Central Station", "Fjord Fitness", "gym", -100, -60, 5, "", (36, 24)),
+    ("Central Station", "Fjord Fitness", "gym", -100, -60, 5, "Gym", (36, 24)),
     ("Market Square", "Community Centre", "community", 70, -60, 1, "", (38, 24)),
     ("Market Square", "Snapshot Photo", "photoshop", -40, -95, 2, "", None),
     ("Forest Edge", "Lantern Hall", "worship", 60, 70, 2, "", (30, 22)),
