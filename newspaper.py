@@ -183,6 +183,11 @@ class Newspaper:
                     stories.append((5, H("cuts"), text, ids))
                 elif "first decisions" in text:
                     stories.append((5.5, H("decisions"), text, ids))
+            elif kind == "neighbours":
+                counts["neighbour rows"] += 1
+            elif kind == "holiday":
+                add("Town talk", text, ids)
+                stories.append((9, "Merry Christmas!", text, ids))
             elif kind == "homes":
                 if "bought a house" in text:
                     add("Homes for sale", "SOLD: " + text, ids)
@@ -279,6 +284,12 @@ class Newspaper:
             add("Politics", text)
         # Big days of the week
         for ev in w.social.events:
+            if today - 7 <= ev.day < today and not ev.cancelled and ev.kind in ("midsummer", "streetparty"):
+                what = (f"{len(ev.attendees)} people gathered round the Midsummer bonfire on Sandvik Beach"
+                        if ev.kind == "midsummer" else f"The {ev.name}: {len(ev.attendees)} neighbours came")
+                add("Town talk", what + ".")
+                if ev.kind == "midsummer":
+                    stories.append((7, "Bonfire night on the beach", what, []))
             if today - 7 <= ev.day < today and not ev.cancelled and ev.kind in ("national", "festival_town"):
                 kind = "national" if ev.kind == "national" else "festival"
                 if kind == "festival" and not ev.name.endswith("(day 3)"):
@@ -305,6 +316,11 @@ class Newspaper:
             issue.headline = "A quiet week in town"
             issue.lead = ("Nothing much happened, and that's just how some people like it.", [])
 
+        g = w.gossip.week
+        if g["retold"]:
+            add("Town talk", f"The rumour mill: {g['stories'] + g['made up']} new stories this week, retold "
+                             f"{g['retold']} times" + (" - and not all of them true" if g["made up"] else "") + ".")
+        w.gossip.week = {"stories": 0, "made up": 0, "retold": 0}
         heard = []
         if counts["rows"]:
             n = counts["rows"]

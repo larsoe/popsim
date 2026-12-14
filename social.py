@@ -446,6 +446,8 @@ class Social:
                                  place["Sandvik Beach"], {"Party", "Summer fun", "Danceable"}, 0, True, []))
         if hasattr(w, "religion"):
             evs += w.religion.season_events(date, first)
+        if hasattr(w, "community"):
+            evs += w.community.season_events(date, first)
         if season == "Winter":
             for d in range(3):
                 evs.append(TownEvent("Christmas market", "market", first + 19 + d, 15 * H, 21 * H,
@@ -505,6 +507,9 @@ class Social:
                     continue
                 if ev.kind in ("rally", "debate"):
                     desire[l] = w.politics.desire(l, ev)
+                    continue
+                if ev.kind in ("midsummer", "streetparty"):
+                    desire[l] = w.community.desire(l, ev) * (weather.outdoor_factor() if ev.outdoor else 1)
                     continue
                 if ev.kind == "faith":
                     desire[l] = w.religion.desire(l, ev) * (weather.outdoor_factor() if ev.outdoor else 1)
@@ -756,7 +761,8 @@ class Club:
 CLUB_ORGANISERS = 4        # members a club needs to run a festival
 NATIONAL_DAY = 17          # of spring
 FESTIVAL_DAY = 19          # of summer (a Friday): the Harbour Festival, Fri-Sun
-EVENT_CAPACITY = {"national": 1000, "festival_town": 260, "debate": 90, "rally": 150, "faith": 250}
+EVENT_CAPACITY = {"national": 1000, "festival_town": 260, "debate": 90, "rally": 150, "faith": 250,
+                  "midsummer": 400, "streetparty": 90}
 VENUE_CAPACITY = {"The Square Pub": 35, "Bio Central": 45, "Town Library": 40,
                   "Town Square": 90, "South Park": 80, "Sandvik Beach": 80, "University Ballpark": 220}
 

@@ -1128,6 +1128,14 @@ class Viewer:
         else:
             food = f"Hunger: {hw}"
         y = self._text(food, x, y, self.f_small, (190, 80, 60) if hunger > 0.75 else DIM)
+        if l.role != "visitor":
+            rumours = w.gossip.about(l)
+            rep = f"Reputation: {w.gossip.reputation_word(p)}"
+            if rumours:
+                n, what, true = rumours[0]
+                rep += f" · {n} people say they {what}" + ("" if true else " (not true)")
+            for ln in wrap(rep, self.f_small, PANEL_W - 30):
+                y = self._text(ln, x, y, self.f_small, DIM)
         own = w.market.describe(l)
         if own:
             y = self._text(own, x, y, self.f_small, DIM)

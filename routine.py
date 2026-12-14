@@ -202,6 +202,7 @@ class Life:
     pet_love: float = 0.0     # how much they like animals (pets.py)
     pet_food: float = 0.0     # days of pet food at home
     gym: int = None           # day the gym membership is next due (None: not a member)
+    shunned: dict = field(default_factory=dict)     # place id -> until day (bad talk about it: gossip.py)
     plants: dict = field(default_factory=dict)      # kind -> [health 0..1] (garden.py)
     green: float = 0.0        # how much they love plants
     watered: int = 0          # day they last watered their plants
@@ -469,6 +470,8 @@ class Planner:
                 from market import VIEWING
                 cands.append((1.7, Block(VIEWING[0], VIEWING[1], "viewing", x.place,
                                          f"Viewing a house in {x.place.name}")))
+            if world.community.christmas_eve(date) and life.role != "visitor":
+                cands.append((0.4, Block(17 * H, 21 * H, "christmas", life.home, "Christmas Eve dinner at home")))
             svc = world.religion.service_today(life, date)
             if svc is not None:
                 cands.append((1.8, Block(svc[0], svc[1], "service", svc[2], svc[3])))
@@ -666,10 +669,14 @@ class Planner:
             rel = life.person.relations
             return sum(1 for pid in w.regulars.get(pl, ())
                        if pid in rel and (rel[pid].warmth < -0.3 or rel[pid].recent_ex(today)))
-        if foes(place) == 0:
+        gs = getattr(w, "gossip", None)
+
+        def shunned(pl):
+            return 1 if gs is not None and gs.shuns(life, pl) else 0
+        if foes(place) == 0 and not shunned(place):
             return place
-        others = self.town.by_kind[place.kind]
-        best = min(others, key=lambda pl: (foes(pl), dist(pl.pos, life.home.pos)))
+        others = [pl for pl in self.town.by_kind[place.kind] if not pl.closed] or self.town.by_kind[place.kind]
+        best = min(others, key=lambda pl: (shunned(pl), foes(pl), dist(pl.pos, life.home.pos)))
         return best
 
     def _options(self, life, date, t, avail, used):
@@ -716,7 +723,8 @@ class Planner:
 
     def _raw_options(self, life, date, t, avail, used):
         p, town, rng = life.person, self.town, self.rng
-        if HEALTH[0] is not None and HEALTH[0].staying_home(life, date):
+        hl = getattr(getattr(self, "world", None), "health", None)
+        if hl is not None and hl.staying_home(life, date):
             return []
         opts = []
         home = life.home
@@ -740,14 +748,14 @@ class Planner:
 
         # The gym
         gymp = town.by_kind["gym"][0] if town.by_kind.get("gym") else None
-        hl = HEALTH[0]
+        hl = getattr(getattr(self, "world", None), "health", None)
         if gymp is not None and hl is not None and "gym" not in used and fits(gymp, 7):
             g = hl.gym_option(life, date, hour)
             if g is not None:
                 opts.append((g[0], "gym", gymp, 7, {}, g[1]))
 
         # The pet shop (pet food running low; goldfish for animal lovers) and the vet (an ill pet)
-        pets = world_pets(life)
+        pets = getattr(getattr(self, "world", None), "pets", None)
         ps = town.by_kind["petshop"][0] if town.by_kind.get("petshop") else None
         if ps is not None and pets is not None and "petshop" not in used and fits(ps, 3):
             if pets.needs_shop(life):
@@ -795,6 +803,15 @@ class Planner:
             if w:
                 opts.append((w, "cinema", cin, 15, {}, f"Film at {cin.name}"))
 
+        # Christmas shopping
+        cm = getattr(getattr(self, "world", None), "community", None)
+        if cm is not None and cm.shopping_season(date) and "shop" not in used and life.role != "visitor" \
+                and cm.present_list(life):
+            kind = rng.choice(sorted(SHOP_KIND))
+            shop = town.by_kind[kind][0]
+            if fits(shop, 5):
+                opts.append((2.0, "shop", shop, 5, {"christmas": True}, f"Christmas shopping at {shop.name}"))
+
         # Shops for their interests
         for kind, cat_kind in SHOP_KIND.items():
             shop = town.by_kind[kind][0]
@@ -834,7 +851,8 @@ class Planner:
 
     def _hobby(self, life, date, t, avail):
         p, town, rng = life.person, self.town, self.rng
-        if HEALTH[0] is not None and not HEALTH[0].can_exercise(p):
+        hl = getattr(getattr(self, "world", None), "health", None)
+        if hl is not None and not hl.can_exercise(p):
             return None
         att = ATT_FACTOR[p.attitude["activity"]] + 0.1
         dl = daylight(date)

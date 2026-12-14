@@ -240,6 +240,18 @@ def guide(w):
                          f"{EVENT_CAPACITY['national']}, the festival {EVENT_CAPACITY['festival_town']}. "
                          f"The last to arrive are turned away.", []),
         ("Clubs", clubs + ". Members talk friends into joining.", []),
+        ("Christmas", "From early December (Winter 8) people buy presents for their partner and close "
+                      "friends - something the other person likes. On Christmas Eve (Winter 24) households "
+                      "have dinner at home and open their presents; people on their own join a friend. "
+                      "Christmas Day and Boxing Day are public holidays.", []),
+        ("Midsummer", "A bonfire on Sandvik Beach on the evening of Summer 23. Summer also has street "
+                      "parties on the busiest streets.", []),
+        ("Neighbours", "People in the same building or the next one along the street are neighbours: they "
+                       "say hello, borrow things - and now and then complain about the noise.", []),
+        ("Gossip", "News travels from friend to friend and grows in the telling; some people make things "
+                   "up. What the town says about someone (their reputation, in their panel) colours how "
+                   "people take to them and how they vote; bad talk about a café or shop keeps some "
+                   "customers away for a couple of weeks.", []),
         ("The " + TEAM, f"{ROSTER} townspeople play baseball at University Ballpark: training "
                         f"Tuesday and Thursday 18:00, games on Sundays from spring to autumn "
                         f"(home games 14:00, {kr(BB_TICKET)}). Six teams; the top two meet in a final.", []),

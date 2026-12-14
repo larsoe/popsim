@@ -141,6 +141,7 @@ class Religion:
         from social import TownEvent
         w = self.world
         evs = []
+        first = date.total_days - date.day + 1      # (the season's first day)
         place = {p.orig_name: p for p in w.town.places}
         for f, spec in FAITHS.items():
             name, season, day, where, s, e = spec["celebration"]

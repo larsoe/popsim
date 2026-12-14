@@ -69,6 +69,8 @@ from garden import Garden
 from pets import Pets
 from health import Health
 from market import Market
+from gossip import Gossip
+from community import Community
 import routine as routine_mod
 
 # News that goes into the diary of a business it mentions (chit-chat and
@@ -187,6 +189,8 @@ class World:
         self.religion = Religion(self)
         self.politics = Politics(self)
         self.market = Market(self)
+        self.gossip = Gossip(self)
+        self.community = Community(self)
         self._new_day()
 
     # ---- helpers ----
@@ -202,6 +206,8 @@ class World:
         self.events.append((self.now, kind, text, ids))
         if getattr(self, "paper", None) is not None:
             self.paper.note(self.now, kind, text, ids)
+        if getattr(self, "gossip", None) is not None:
+            self.gossip.note(kind, text, ids)
         self.stats["log " + kind] += 1
         for pid in ids:
             if pid in self.everyone:
@@ -309,6 +315,7 @@ class World:
         self.food.tick()
         self.garden.tick()
         self.health.tick()
+        self.community.tick()
         self.visitors.tick()
         self._game_nights()
         self._meetings()
@@ -355,6 +362,7 @@ class World:
         self.pets.daily(date)
         self.health.daily(date)
         self.market.daily(date)
+        self.gossip.daily(date)
         for l in self.lives:                      # wages for jobs they have left
             if l.owed:
                 self.economy.pay_wages(l, only_left=True)
@@ -1233,11 +1241,15 @@ class World:
         today = date.total_days
         town_mod.HOLIDAYS.clear()
         extra = {}
+        if hasattr(self, "community"):
+            for d in range(today, today + 7):
+                if self.community.is_holiday(d):
+                    town_mod.HOLIDAYS.add(d)
         for ev in self.social.events:
             if ev.kind == "national":
                 town_mod.HOLIDAYS.add(ev.day)
             if today <= ev.day < today + 7 and not ev.cancelled and \
-                    (ev.kind in ("national", "festival_town") or ev.game is not None):
+                    (ev.kind in ("national", "festival_town", "midsummer") or ev.game is not None):
                 wd = (date.weekday_index + ev.day - today) % 7
                 extra.setdefault(wd, []).append((max(0, ev.start - 2 * 6), min(138, ev.end + 6)))
         self.town.extra = {wd: sorted(v) for wd, v in extra.items()}
@@ -1344,6 +1356,12 @@ class World:
             return
         if b.kind == "gym":
             self.health.at_gym(l, b.place, b.label)
+            return
+        if b.kind == "shop" and b.data.get("christmas"):
+            self.community.christmas_shop(l, b.place)
+            return
+        if b.kind == "christmas":
+            p.change_mood(0.05)
             return
         if b.kind == "viewing":
             self.market.at_viewing(l, b.place)
@@ -1716,6 +1734,10 @@ class World:
         self.politics.talk(a, b)
         self.religion.talk(a, b)
         self.pets.talk(a, b)
+        self.gossip.talk(a, b)
+        # (what the town says about someone colours how people warm to them)
+        pa.rel(pb).nudge(0.01 * (pb.reputation - 0.5))
+        pb.rel(pa).nudge(0.01 * (pa.reputation - 0.5))
 
     # ---- describing a person (for the viewer) ----
 
@@ -1760,4 +1782,4 @@ class World:
                 "team_bus": "travel", "vote": "social", "service": "social",
                 "restaurant": "social", "dinner": "social", "garden": "shopping",
                 "petshop": "shopping", "vet": "shopping", "dogwalk": "outdoor", "gym": "outdoor",
-                "doctor": "shopping", "viewing": "shopping"}.get(k, "home")
+                "doctor": "shopping", "viewing": "shopping", "christmas": "home"}.get(k, "home")

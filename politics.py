@@ -482,6 +482,10 @@ class Politics:
         # How the town is doing counts for or against the mayor's party
         if self.party in lean:
             lean[self.party] += self._satisfaction()
+        for party, pid in e.candidates.items():          # the candidates' reputations
+            c = w.everyone.get(pid)
+            if c is not None and party in lean:
+                lean[party] += 0.4 * (c.person.reputation - 0.5)
         if p.party and w.rng.random() < 0.85:
             choice = p.party
         else:
