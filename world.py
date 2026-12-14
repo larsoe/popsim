@@ -938,6 +938,8 @@ class World:
 
     def _trail(self, l, points):
         """Add points (time in tick, position) to someone's path this tick."""
+        if l.trail is None:                       # (someone who only just came to town)
+            l.trail = [(0.0, l.pos)]
         for t, pos in points:
             t = max(t, l.trail[-1][0]) if l.trail else t
             l.trail.append((t, pos))

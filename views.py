@@ -1024,3 +1024,81 @@ class InventoryView:
         draw_star(screen, 25, MAP_H - 12, 5)
         screen.blit(self.f_small.render("= one of their favourites · press I (or Map) to go back", True, DIM),
                     (34, MAP_H - 18))
+
+
+# ---- The town guide -----------------------------------------------------------------
+
+class GuideView:
+    """Key institutions, how things work, and the rules (guide.py), written
+    from the town as it is now. Topics on the left; names are links."""
+
+    NAV_W = 210
+
+    def __init__(self, world, fonts):
+        self.world = world
+        self.f_small, self.f, self.f_mid = fonts
+        self.topic = 0
+        self.offset = 0
+        self.links = []
+        self.nav = []
+        self._cache = (None, None)
+
+    def sections(self):
+        day = (self.world.now.total_days, self.world.now.tick_of_day // 6)
+        if self._cache[0] != day:                 # (rebuilt at most once an hour)
+            from guide import guide
+            self._cache = (day, guide(self.world))
+        return self._cache[1]
+
+    def draw(self, screen, selected):
+        w = self.world
+        screen.fill(BG, (0, 0, MAP_W, MAP_H))
+        secs = self.sections()
+        self.topic = min(self.topic, len(secs) - 1)
+        # Topics
+        pygame.draw.rect(screen, (238, 236, 228), (0, 0, self.NAV_W, MAP_H))
+        screen.blit(self.f_mid.render("Town guide", True, TEXT), (16, 14))
+        y = 50
+        self.nav = []
+        mouse = pygame.mouse.get_pos()
+        for i, (title, _) in enumerate(secs):
+            r = pygame.Rect(8, y - 3, self.NAV_W - 16, 24)
+            if i == self.topic:
+                pygame.draw.rect(screen, (70, 110, 190), r, border_radius=4)
+            elif r.collidepoint(mouse):
+                pygame.draw.rect(screen, (222, 228, 242), r, border_radius=4)
+            screen.blit(self.f.render(title, True, (255, 255, 255) if i == self.topic else TEXT), (16, y))
+            self.nav.append((r, i))
+            y += 28
+        screen.blit(self.f_small.render("H or Map to go back", True, DIM), (16, MAP_H - 22))
+        # The topic
+        title, items = secs[self.topic]
+        x0, width = self.NAV_W + 24, MAP_W - self.NAV_W - 48
+        y = 14 - self.offset
+        screen.blit(self.f_mid.render(title, True, (120, 40, 40)), (x0, y))
+        y += 34
+        clip = screen.get_clip()
+        screen.set_clip(pygame.Rect(self.NAV_W, 0, MAP_W - self.NAV_W, MAP_H))
+        for heading, text, ids in items:
+            if heading:
+                screen.blit(self.f.render(heading, True, (40, 60, 120)), (x0, y))
+                y += self.f.get_linesize() + 2
+            y = draw_links(screen, linkify(text, ids, w), self.f, x0, y, width, self.links,
+                           indent=0) + 12
+        screen.set_clip(clip)
+        self.height = y + self.offset
+        if self.height > MAP_H:
+            t = self.f_small.render("scroll with the mouse wheel", True, DIM)
+            screen.blit(t, t.get_rect(bottomright=(MAP_W - 12, MAP_H - 6)))
+        # (links scrolled out of view can't be clicked)
+        self.links[:] = [(r, t) for r, t in self.links if r.top >= 0 and r.bottom <= MAP_H]
+
+    def scroll(self, rows):
+        self.offset = max(0, min(self.offset + rows * 20, max(0, getattr(self, "height", 0) - MAP_H + 40)))
+
+    def hit(self, pos):
+        for r, i in self.nav:
+            if r.collidepoint(pos):
+                self.topic, self.offset = i, 0
+                return True
+        return False

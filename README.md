@@ -41,6 +41,7 @@ Run:
 | `baseball.py`     | The Harbour Gulls: players, training, the league, home and away games |
 | `politics.py`     | Parties, the town budget, the mayor, the campaign and the election |
 | `religion.py`     | The Tidekeepers and the Lantern Circle: priests, services, conflict, charity |
+| `guide.py`        | The town guide: institutions, how things work, rules (written from the live town) |
 | `business.py`     | Businesses (sales, stock, suppliers, wages, rent, closing and reopening) and the bank |
 | `social.py`       | Plans and invitations, game nights, clubs, town events, romance |
 | `lifecycle.py`    | Birthdays, retiring, jobs, moving, newcomers, leaving, moving in, break-ups |
@@ -153,6 +154,7 @@ line's road. The keys below do the same as the buttons.
 | W | the newspaper (left/right or the numbers at the top: older issues) |
 | P | everyone, A-Z by surname, with age, job, home, mood and faith; click a name (wheel / Page Up/Down to scroll); the Favourites button shows only your favourites |
 | F | make the selected person a favourite (or click the star next to their name): a star wherever their name appears, and a gold ring on the map |
+| H | the town guide: key institutions, how things work, and the rules (or the Guide button) |
 | I | everything the selected person owns, with what they thought of it (or click "Owns ..." in their panel) |
 | T | the selected person's last conversation |
 | TAB | a random person |

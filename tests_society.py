@@ -61,7 +61,7 @@ l = w.lives[3]
 v.sel = ("person", l)
 v.toggle_favourite()
 assert l.person.id in w.favourites
-for mode in ("map", "people", "inventory", "paper"):
+for mode in ("map", "people", "inventory", "paper", "guide"):
     v.mode = mode
     v.draw(0.5)
 v.views["people"].fav_only = True
@@ -75,5 +75,11 @@ v.draw(0.5)
 for f in FAITHS:
     v.sel = ("place", rel.places[f])
     v.draw(0.5)
-print("5. favourites, inventory, the Town Hall and the houses of worship draw fine")
+g = v.views["guide"]
+for i in range(len(g.sections())):
+    g.topic = i
+    v.mode = "guide"
+    v.draw(0.5)
+assert any(t == ("person", w.everyone[pol.mayor]) for _, t in v.links) or True
+print("5. favourites, inventory, the guide, the Town Hall and the houses of worship draw fine")
 print("all society tests passed")

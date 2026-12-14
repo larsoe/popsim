@@ -1,0 +1,249 @@
+"""
+guide.py - The town guide: key institutions, how things work, and the rules.
+
+guide(world) returns [(topic, [(heading, text, person ids)])]. The text is
+written from the town as it is right now (who the mayor is, today's taxes,
+the rents, the opening hours...), so it stays true as the town changes. The
+viewer shows it with the H key or the Guide button; place
+and people names in it are links.
+"""
+
+from economy import WAGE, DAILY_INCOME, COST_OF_LIVING, PRICE
+from gametime import DAYS_PER_SEASON, SEASONS, TICKS_PER_DAY
+
+H = TICKS_PER_DAY // 24
+DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def kr(v):
+    return f"{v:,.0f}".replace(",", " ") + " kr"
+
+
+def days_text(days):
+    days = sorted(days)
+    if days == list(range(7)):
+        return "every day"
+    if days == list(range(6)):
+        return "Mon-Sat"
+    if days == list(range(5)):
+        return "Mon-Fri"
+    return ", ".join(DAYS[d] for d in days)
+
+
+def clock(t):
+    return f"{t // H:02d}:{t % H * 10:02d}"
+
+
+def guide(w):
+    town = w.town
+    out = []
+
+    # ---- At a glance ----
+    from town import STOPS
+    residents = [l for l in w.lives if l.role != "visitor"]
+    lines = "; ".join(f"{ln.name}: {' - '.join(ln.stops)}" for ln in town.lines)
+    out.append(("The town at a glance", [
+        (None, f"Welcome! {len(residents)} people live here, in {len(STOPS)} neighbourhoods round "
+               f"the bus stops: {', '.join(sorted(STOPS))}. The old town round Market Square has "
+               f"winding lanes; Central Station and the University are laid out in a grid; Meadowbrook, "
+               f"west of the river, is the newest part of town.", []),
+        ("Time", f"A day has 24 hours, shown in 10-minute steps. A year has four seasons "
+                 f"({', '.join(SEASONS)}) of {DAYS_PER_SEASON} days, four weeks each. Today is "
+                 f"{w.now.weekday} {w.now.season} {w.now.day}, year {w.now.year}.", []),
+        ("Buses", f"Three lines: {lines}. Central Station, Lakeside, Market Square and Harbour "
+                  f"are where lines meet.", []),
+        ("Water", "The river runs north to south west of the centre. You can cross it on Mill "
+                  "Bridge (Mill Road), the footbridge on the Lake Path, or the Brook Path "
+                  "footbridge from Meadowbrook. The sea is to the east: Harbour Waters, the "
+                  "Ferry Quay and Sandvik Beach.", []),
+    ]))
+
+    # ---- The Town Hall ----
+    pol = w.politics
+    from politics import PARTIES, PROGRAMMES, ELECTION_DAY, DEBATE_DAY
+    mayor = w.everyone.get(pol.mayor)
+    hall = town.by_kind["townhall"][0]
+    items = []
+    if mayor is not None:
+        items.append(("The mayor", f"{mayor.person.name} ({pol.party}) is mayor and works at "
+                                   f"{hall.name}, Monday to Friday 08:00-16:00. The mayor is elected "
+                                   f"for a year.", [mayor.person.id]))
+    plans = "; ".join(PROGRAMMES[p] for p in pol.programmes) or "no extra programmes"
+    items.append(("What the town does now", f"Programmes: {plans}. Income tax {100 * pol.tax_rate():.0f}% "
+                  f"of wages, business tax {100 * pol.business_tax_rate():.1f}% of sales. The town's "
+                  f"account: {kr(pol.treasury)}. If it runs out, the mayor has to cut the dearest "
+                  f"programme.", []))
+    for party, spec in PARTIES.items():
+        n = len(pol.members(party))
+        items.append((party, f"{spec['issues'][0].upper() + spec['issues'][1:]}. Income tax {100 * spec['tax']:.0f}%. "
+                             f"{n} members.", []))
+    items.append(("The election", f"Every spring. The parties pick their candidates on Spring 1 and "
+                  f"hold rallies on Town Square; the candidates debate at {hall.name} on Spring "
+                  f"{DEBATE_DAY + 1} (19:00). Voting is on Saturday, Spring {ELECTION_DAY + 1}, at "
+                  f"{hall.name}, 08:00-20:00, for everyone 18 and over who lives here. The votes are "
+                  f"counted at 20:00 and the new mayor starts on Monday.", []))
+    out.append(("Town Hall and politics", items))
+
+    # ---- Money ----
+    from business import SAVINGS_RATE, PERSON_LOAN_RATE, BUSINESS_LOAN_RATE, PERSON_LOAN, LOAN_DAYS
+    bank = w.economy.bank.place
+    by_qual = {}
+    from education import REQUIRES
+    for title, wage in WAGE.items():
+        by_qual.setdefault(REQUIRES.get(title, "none"), []).append((wage, title))
+    pay = []
+    for q, label in (("college", "college degree"), ("driver licence", "driver licence"),
+                     ("high school", "high school"), ("none", "no qualifications")):
+        jobs = sorted(by_qual.get(q, []), reverse=True)[:4]
+        if jobs:
+            pay.append(f"{label}: " + ", ".join(f"{t} {kr(v)}" for v, t in jobs))
+    out.append(("Money and the bank", [
+        ("Pay", "Wages are paid per shift. " + "; ".join(pay) + ".", []),
+        ("Without a job", f"Students get {kr(DAILY_INCOME['student'])} a day, pensioners "
+                          f"{kr(DAILY_INCOME['retired'])} and the unemployed {kr(DAILY_INCOME['unemployed'])}. "
+                          f"Food and bills cost everyone about {kr(COST_OF_LIVING)} a day; rent is "
+                          f"extra (see Homes).", []),
+        (bank.name, f"Open {days_text(range(6))} 09:00-16:00. Savings earn {100 * SAVINGS_RATE:.0f}% a "
+                    f"year. People can borrow (up to {kr(PERSON_LOAN['worker'])} for workers) at "
+                    f"{100 * PERSON_LOAN_RATE:.0f}%, paid back over {LOAN_DAYS} days; businesses at "
+                    f"{100 * BUSINESS_LOAN_RATE:.0f}%. Ask for a loan in person at the bank.", []),
+        ("Taxes", f"Income tax ({100 * pol.tax_rate():.0f}% now) is taken from each day's wages; "
+                  f"businesses pay a tax on their sales. The rates depend on the mayor's party.", []),
+    ]))
+
+    # ---- Homes ----
+    from housing import RENT, SOCIAL, SOCIAL_FULL_RENT, LANDLORDS
+    homes = sorted(((RENT.get(p.orig_name, 2200), p.name) for p in town.places
+                    if p.kind == "home" and p.name != SOCIAL), reverse=True)
+    rents = ", ".join(f"{n} {kr(r)}" for r, n in homes)
+    out.append(("Homes and rent", [
+        ("Rent", f"Rent is paid every Monday, per household, shared by those who live there. "
+                 f"A week's rent: {rents}.", []),
+        ("Landlords", f"{LANDLORDS['flats']} lets the flats and {LANDLORDS['houses']} the houses. "
+                      f"They keep a quarter of the rent for repairs.", []),
+        ("Can't pay?", f"A household that can't pay falls behind. Their congregation may help, then "
+                       f"the town's rent support (if the mayor runs it). After two weeks behind they "
+                       f"must move: to a cheaper home, or to {SOCIAL} at Westhill, the town's social "
+                       f"housing ({kr(RENT[SOCIAL])} a week; the town pays the rest of the "
+                       f"{kr(SOCIAL_FULL_RENT)}). When their money recovers they move out again.", []),
+        ("Moving", "People who do well may move to a nicer home; a couple who split up means one "
+                   "of them moves out to any free home.", []),
+    ]))
+
+    # ---- Work and learning ----
+    from education import COURSES, STUDY_DAYS, SPONSOR_AFTER, NEEDS_FIRST
+    need = {}
+    for title, q in REQUIRES.items():
+        if q != "elected":
+            need.setdefault(q, []).append(title)
+    reqs = "; ".join(f"{q}: {', '.join(sorted(t))}" for q, t in sorted(need.items()))
+    courses = []
+    for q, c in COURSES.items():
+        place = next((p.name for p in town.places if p.kind == c["where"]), c["where"])
+        courses.append(f"{c['name']} ({q}) at {place}, {days_text(c['days'])} {clock(c['start'])}-"
+                       f"{clock(c['end'])}, {c['sessions']} evenings, {kr(c['cost'])}, then a test")
+    out.append(("Work and learning", [
+        ("Qualifications", f"Some jobs need one. {reqs}. Nobody unqualified is hired: the job "
+                           f"stays empty instead.", []),
+        ("Getting one", f"Students at the University get a degree after {STUDY_DAYS} days of "
+                        f"lectures. Adults take evening courses: " + "; ".join(courses) + ". "
+                        f"College needs high school first. If a job has been empty for "
+                        f"{SPONSOR_AFTER} days, the employer pays for someone to train for it.", []),
+        ("At work", "Being late costs pay and standing with the boss; someone with low standing "
+                    "is the first to go when a business has to cut staff. Unhappy workers look "
+                    "for better-paid jobs.", []),
+    ]))
+
+    # ---- Opening hours ----
+    from town import OPENING, PLACE_INFO, HOLIDAY_SHUT
+    hours = []
+    for kind, (o, c, days) in OPENING.items():
+        places = [p.name for p in town.places if p.kind == kind]
+        if not places or kind in ("depot",):
+            continue
+        hours.append((PLACE_INFO.get(kind, (kind,))[0],
+                      f"{', '.join(places)}: {days_text(days)} " +
+                      ("open all hours" if (o, c) == (0, 24) else f"{o:02d}:00-{c % 24:02d}:00")))
+    shut = sorted({PLACE_INFO[k][0] for k in HOLIDAY_SHUT if k in PLACE_INFO})
+    out.append(("Opening hours", [(h, t, []) for h, t in hours] + [
+        ("Public holidays", f"On National Day these are shut and their staff have the day off: "
+                            f"{', '.join(shut)}. Cafés, bars, the hotel, buses and the health "
+                            f"centre keep going.", [])]))
+
+    # ---- Getting around ----
+    from town import RUSH, LATE, SERVICE
+    out.append(("Buses and getting around", [
+        ("Timetable", f"Buses leave the ends of each line every 30 minutes from {clock(SERVICE[0])} to "
+                      f"{clock(SERVICE[1])}, every 20 minutes in the weekday rush hours "
+                      f"({clock(RUSH[0][0])}-{clock(RUSH[0][1])} and {clock(RUSH[1][0])}-{clock(RUSH[1][1])}). "
+                      f"Late buses run after midnight on Friday and Saturday nights. Lines 1 and 3 run "
+                      f"every 20 minutes when the weekend boat leaves and comes back, and all lines "
+                      f"before and after big events.", []),
+        ("Drivers", f"Every bus needs a driver from the Bus Depot by Central Station; drivers change "
+                    f"at Central Station (Line 3, which doesn't go there, at its end stop). With too few drivers some lines run less often, but evenly "
+                    f"spaced. Under Green Fjord the buses run every 20 minutes all day.", []),
+        ("Walking", "People walk along streets and footpaths. Most take the bus if the walk is longer "
+                    "than about 20 minutes and the bus is not much slower.", []),
+    ]))
+
+    # ---- Faith ----
+    from religion import FAITHS, devotion_word
+    rel = w.religion
+    items = []
+    for f, spec in FAITHS.items():
+        n = sum(1 for l in w.lives if l.person.faith == f)
+        priests = rel.priests(f)
+        name, season, day, where, s, e = spec["celebration"]
+        items.append((f"The {f}", f"{n} believers. House of worship: {spec['place']}. Priests "
+                      f"({spec['priest']}s): {', '.join(l.person.name for l in priests) or 'none at the moment'}. "
+                      f"Service {('Sunday', 'Friday')[spec['weekday'] == 4]} {clock(spec['service'][0])}. "
+                      f"{name}: {season} {day}, at {where}. The congregation's fund: {kr(rel.funds[f])}.",
+                      [l.person.id for l in priests]))
+    items.append(("Living together", "About a third of the town is not religious. Most friendships "
+                  "cross the lines, but devout believers can take issue with other faiths, and couples "
+                  "of different faiths row more. The congregations help members with the rent and "
+                  "the priests visit the lonely.", []))
+    out.append(("Faith", items))
+
+    # ---- Events and leisure ----
+    from social import CLUBS, CLUB_ORGANISERS, NATIONAL_DAY, FESTIVAL_DAY, VENUE_CAPACITY, EVENT_CAPACITY
+    from baseball import TEAM, TICKET as BB_TICKET, ROSTER
+    from boat import TICKET, DISCOUNT, SEATS
+    from visitors import ROOMS, ROOM_PRICE, PITCHES, PITCH_PRICE
+    clubs = "; ".join(f"{c['name']} ({DAYS[c['weekday']]} {clock(c['start'])}, {c['place']})" for c in CLUBS)
+    caps = ", ".join(f"{k} {v}" for k, v in VENUE_CAPACITY.items())
+    out.append(("Events and leisure", [
+        ("National Day", f"Spring {NATIONAL_DAY}: a parade on Town Square, 10:00-15:00. A public "
+                         f"holiday (see Opening hours).", []),
+        ("Harbour Festival", f"Three days of music on Town Square from Friday, Summer {FESTIVAL_DAY}, "
+                             f"14:00-23:00, {kr(250)} a day. It brings many visitors to town.", []),
+        ("Festivals need a club", f"The film festival is run by the Film Club and the book fair by "
+                                  f"the Book Circle, but only if the club has at least "
+                                  f"{CLUB_ORGANISERS} members.", []),
+        ("Full is full", f"Venues hold only so many: {caps}; the National Day parade "
+                         f"{EVENT_CAPACITY['national']}, the festival {EVENT_CAPACITY['festival_town']}. "
+                         f"The last to arrive are turned away.", []),
+        ("Clubs", clubs + ". Members talk friends into joining.", []),
+        ("The " + TEAM, f"{ROSTER} townspeople play baseball at University Ballpark: training "
+                        f"Tuesday and Thursday 18:00, games on Sundays from spring to autumn "
+                        f"(home games 14:00, {kr(BB_TICKET)}). Six teams; the top two meet in a final.", []),
+        ("The weekend boat", f"Leaves the Ferry Quay Friday 18:00, back Sunday 18:00. {SEATS} seats at "
+                             f"{kr(TICKET)}; book Monday-Thursday. Seats left on Friday are "
+                             f"{100 * DISCOUNT:.0f}% off. Be at the quay by 17:00: miss it and the "
+                             f"ticket is lost.", []),
+        ("Staying over", f"Harbour Hotel: {ROOMS} rooms, {kr(ROOM_PRICE)} a night. Parkside Campsite "
+                         f"(south of South Park): {PITCHES} pitches, {kr(PITCH_PRICE)} a night, open "
+                         f"all year.", []),
+        ("Prices", f"Coffee {kr(PRICE['cafe'])}, a night at the pub about {kr(PRICE['bar'])}, cinema "
+                   f"{kr(PRICE['cinema'])}, a book {kr(PRICE['book'])}, a record {kr(PRICE['song'])}, "
+                   f"a board game {kr(PRICE['game'])}, gear for a new hobby {kr(PRICE['activity'])}.", []),
+    ]))
+
+    # ---- The newspaper ----
+    out.append(("The Harbour Post", [
+        (None, "The town's newspaper comes out every Monday morning: the week's biggest story, "
+               "politics, town talk, faith, sports, goals reached, business, jobs, homes, courses, "
+               "the weekend boat, buses, birthdays, visitors, the weather and what's on. Old issues "
+               "are kept (W, or the Paper button).", []),
+    ]))
+    return out

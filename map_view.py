@@ -43,6 +43,7 @@ import pygame
 
 from world import World
 from views import NetworkView, ChartsView, DiaryView, BusinessView, NewspaperView, PeopleView, InventoryView, \
+    GuideView, \
     linkify, draw_links, LINK
 import persistence
 import views
@@ -56,10 +57,10 @@ HOME_COL = (40, 110, 220)
 WORK_COL = (40, 160, 60)
 
 # Buttons in the bar: (label, action). None = a gap between groups.
-VERSION = "2026-12-14 m (favourites, inventory, politics, religion)"
+VERSION = "2026-12-14 n (town guide)"
 
 BUTTONS = [("Map", "map"), ("Network", "network"), ("Charts", "charts"), ("Businesses", "business"),
-           ("Diary", "diary"), ("Paper", "paper"), ("People", "people"),
+           ("Diary", "diary"), ("Paper", "paper"), ("People", "people"), ("Guide", "guide"),
            None, ("Pause", "pause"), ("Slower", "slower"), ("Faster", "faster"),
            ("Next morning", "skip"), None, ("Save", "save"), ("Load", "load")]
 
@@ -141,7 +142,8 @@ class Viewer:
                       "business": BusinessView(self.world, fonts),
                       "paper": NewspaperView(self.world, fonts),
                       "people": PeopleView(self.world, fonts),
-                      "inventory": InventoryView(self.world, fonts)}
+                      "inventory": InventoryView(self.world, fonts),
+                      "guide": GuideView(self.world, fonts)}
 
     def set_world(self, world):
         self.world = world
@@ -390,6 +392,7 @@ class Viewer:
             diary.place = self.sel[1] if self.sel and self.sel[0] == "place" else None
             diary.links = self.links
             self.views["paper"].links = self.links
+            self.views["guide"].links = self.links
             self.views[self.mode].draw(scr, self.selected)
             self._panel()
             self._bar()
@@ -562,20 +565,17 @@ class Viewer:
             pygame.draw.rect(scr, (150, 150, 160), r, 1, border_radius=6)
             t = self.f.render(label, True, (255, 255, 255) if active else TEXT)
             scr.blit(t, t.get_rect(center=r.center))
-        secs = SPEEDS[self.speed] * 6
-        hour = f"{secs:.0f} s" if secs < 60 else f"{secs / 60:.1f} min".replace(".0 ", " ")
-        t = self.f_small.render(f"speed {self.speed + 1}/{len(SPEEDS)}: 1 game hour = {hour}", True, DIM)
-        scr.blit(t, t.get_rect(midright=(MAP_W - 10, MAP_H + BAR_H // 2 - 7)))
+        # (the speed is shown at the top of the side panel)
         t = self.f_small.render(f"version {VERSION[:12]}", True, (160, 160, 160))
-        scr.blit(t, t.get_rect(midright=(MAP_W - 10, MAP_H + BAR_H // 2 + 8)))
+        scr.blit(t, t.get_rect(midright=(MAP_W - 8, MAP_H + BAR_H // 2)))
 
     def action(self, name):
         """Buttons and keys both end up here."""
         w = self.world
-        if name in ("map", "network", "charts", "diary", "business", "paper", "people", "inventory"):
+        if name in ("map", "network", "charts", "diary", "business", "paper", "people", "inventory", "guide"):
             if name == "network" and self.mode != "network":
                 self.views["network"].opened()
-            self.mode = "map" if name == "inventory" and self.mode == "inventory" else name
+            self.mode = "map" if name in ("inventory", "guide") and self.mode == name else name
         elif name == "pause":
             self.paused = not self.paused
         elif name in ("faster", "slower"):
@@ -1274,6 +1274,9 @@ class Viewer:
         if self.mode == "paper":
             self.views["paper"].hit(pos)
             return
+        if self.mode == "guide":
+            self.views["guide"].hit(pos)
+            return
         if self.mode == "people":
             life = self.views["people"].hit(pos)
             if life is not None:
@@ -1385,14 +1388,14 @@ def main():
                             pygame.K_KP_MINUS: "slower", pygame.K_n: "skip",
                             pygame.K_m: "map", pygame.K_g: "network", pygame.K_c: "charts",
                             pygame.K_d: "diary", pygame.K_b: "business",
-                            pygame.K_w: "paper", pygame.K_p: "people", pygame.K_i: "inventory",
+                            pygame.K_w: "paper", pygame.K_p: "people", pygame.K_i: "inventory", pygame.K_h: "guide",
                             pygame.K_s: "save", pygame.K_l: "load"}
                     if ev.key in keys:
                         viewer.action(keys[ev.key])
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                 viewer.click(ev.pos)
-            elif ev.type == pygame.MOUSEWHEEL and viewer.mode == "people":
-                viewer.views["people"].scroll(-ev.y * 3)
+            elif ev.type == pygame.MOUSEWHEEL and viewer.mode in ("people", "guide"):
+                viewer.views[viewer.mode].scroll(-ev.y * 3)
         alpha = viewer.update(dt)
         viewer.draw(alpha)
         pygame.display.flip()
