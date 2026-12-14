@@ -45,6 +45,8 @@ RETAIL = {
     "campsite":    (0.15, 120, {"grocery": 0.2}),
     "grocery":     (0.70, 450, {"harbour": 0.2}),
     "cafe":        (0.32, 220, {"grocery": 0.4}),
+    "restaurant":  (0.35, 380, {"grocery": 0.3, "harbour": 0.2}),
+    "garden":      (0.55, 300, {}),
     "bar":         (0.35, 280, {"grocery": 0.25}),
     "bookshop":    (0.60, 260, {}),
     "record_shop": (0.60, 240, {}),

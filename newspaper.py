@@ -181,6 +181,11 @@ class Newspaper:
                     stories.append((5, H("cuts"), text, ids))
                 elif "first decisions" in text:
                     stories.append((5.5, H("decisions"), text, ids))
+            elif kind == "garden":
+                if "died" in text or "harvested" in text:
+                    counts["garden " + ("died" if "died" in text else "harvest")] += 1
+                else:
+                    counts["flowers"] += 1
             elif kind == "faith":
                 add("Faith", text, ids)
                 if "converted" in text or "has joined" in text:
@@ -201,6 +206,15 @@ class Newspaper:
                 if "Too few" in text:
                     counts["thin days"] += 1
 
+        garden = []
+        if counts["garden harvest"]:
+            garden.append(f"{counts['garden harvest']} vegetable harvests")
+        if counts["flowers"]:
+            garden.append(f"{counts['flowers']} bunches of flowers bought for loved ones")
+        if counts["garden died"]:
+            garden.append(f"{counts['garden died']} homes lost plants for want of water")
+        if garden:
+            add("Gardens", "This week: " + "; ".join(garden) + ".")
         # Sports: the league table and the next game
         bb = w.baseball
         if bb.games and any(g.played for g in bb.games):
@@ -329,7 +343,7 @@ class Newspaper:
             add("What's on", "At the cinema: " + ", ".join(f.short_title for f in w.showing))
 
         order = ["Politics", "Town talk", "Faith", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
-                 "Homes and rent", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
+                 "Homes and rent", "Gardens", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
                  "Visitors", "Weather", "What's on"]
         for title in order:
             items = sec.get(title)

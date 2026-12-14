@@ -57,7 +57,7 @@ HOME_COL = (40, 110, 220)
 WORK_COL = (40, 160, 60)
 
 # Buttons in the bar: (label, action). None = a gap between groups.
-VERSION = "2026-12-14 n (town guide)"
+VERSION = "2026-12-14 o (money pages, meals, garden centre)"
 
 BUTTONS = [("Map", "map"), ("Network", "network"), ("Charts", "charts"), ("Businesses", "business"),
            ("Diary", "diary"), ("Paper", "paper"), ("People", "people"), ("Guide", "guide"),
@@ -1107,6 +1107,20 @@ class Viewer:
             study += f" · taking {c.name} ({c.done}/{c.needed}" + (", paid by employer)" if c.sponsor else ")")
         for ln in wrap(study, self.f_small, PANEL_W - 30):
             y = self._text(ln, x, y, self.f_small, DIM)
+        # Food and plants
+        hunger = p.hunger
+        hw = "starving" if hunger > 0.75 else "hungry" if hunger > 0.5 else "peckish" if hunger > 0.3 else "fed"
+        if l.role != "visitor":
+            fridge = w.food.fridge(l)
+            food = f"Hunger: {hw} · the fridge: {fridge} meal{'s' if fridge != 1 else ''}" + \
+                (" (packed food with them)" if l.packed else "")
+        else:
+            food = f"Hunger: {hw}"
+        y = self._text(food, x, y, self.f_small, (190, 80, 60) if hunger > 0.75 else DIM)
+        plants = w.garden.describe(l)
+        if plants:
+            for ln in wrap(plants, self.f_small, PANEL_W - 30):
+                y = self._text(ln, x, y, self.f_small, (60, 130, 70))
         pol = w.politics
         from politics import PARTIES
         if l.role != "visitor" and p.age(w.now) >= 18:

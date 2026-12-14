@@ -58,6 +58,8 @@ JOB_TYPES = {
     "stadium":     ("groundskeeper",      [(8, 16)],           "rota6"),
     "campsite":    ("campsite warden",    [(9, 18)],           "every"),
     "worship":     ("priest",             [(8, 16)],           "every"),   # (see make_job)
+    "restaurant":  ("waiter",             [(11, 17), (17, 23)], "rota7"),  # (and cooks: see make_job)
+    "garden":      ("garden centre assistant", [(9, 18)],      "rota7"),
 }
 # Bus drivers: early and late shifts, and every fifth a rush-hour driver
 # with a split shift (morning and afternoon rush)
@@ -120,6 +122,8 @@ def make_job(place, rng, i=None):
         spec = next(s for s in FAITHS.values() if s["place"] == place.name)
         title = spec["priest"]
         shifts = [(8, 16)] if spec["weekday"] == 6 else [(12, 21)]
+    if place.kind == "restaurant" and i % 2 == 1:
+        title = "cook"
     if place.kind == "hotel" and i % 4 >= 2:  # two of the four hotel staff keep the rooms
         title, shifts = "housekeeper", [(8, 15)]
     s, e = shifts[i % len(shifts)]
@@ -187,6 +191,12 @@ class Life:
     chronotype: int = 0       # ticks: negative = early bird
     walk_limit: int = 2       # longest walk (ticks) before they'd rather take the bus
     favourite: dict = field(default_factory=dict)   # place kind -> Place
+    food: int = 0             # their share of the household's fridge (portions)
+    packed: int = 0           # a packed lunch or dinner they are carrying
+    plants: dict = field(default_factory=dict)      # kind -> [health 0..1] (garden.py)
+    green: float = 0.0        # how much they love plants
+    watered: int = 0          # day they last watered their plants
+    garden_kit: set = field(default_factory=set)    # accessories they have
     grocery_due: int = 0      # days until they need groceries
     plan: list = field(default_factory=list)
     # movement (managed by world.py)
@@ -361,7 +371,7 @@ def init_life(life, town, now, rng, favourites_only=False):
         if rng.random() < 0.2:
             limit += rng.choice((-1, 1))
         life.walk_limit = max(1, limit)
-    for kind in ("cafe", "bar", "grocery"):      # their regular café, bar, grocery and park
+    for kind in ("cafe", "bar", "grocery", "restaurant"):   # their regular café, bar, grocery, restaurant and park
         places = [pl for pl in town.by_kind[kind] if not pl.closed] or town.by_kind[kind]
         weights = [1 / (40 + dist(pl.pos, life.home.pos)) for pl in places]
         life.favourite[kind] = rng.choices(places, weights)[0]
@@ -601,10 +611,10 @@ class Planner:
         return o * H <= t and t + dur <= c * H
 
     # What free-time activities cost, and which are social / indoors
-    COST = {"cafe": PRICE["cafe"], "bar": PRICE["bar"], "cinema": PRICE["cinema"],
+    COST = {"restaurant": 320, "cafe": PRICE["cafe"], "bar": PRICE["bar"], "cinema": PRICE["cinema"],
             "games": PRICE["games"], "shop": 200, "groceries": 0}
-    SOCIAL = {"cafe", "bar", "games"}
-    INDOOR = {"cafe", "bar", "cinema", "shop", "library", "games"}
+    SOCIAL = {"cafe", "bar", "games", "restaurant"}
+    INDOOR = {"cafe", "bar", "cinema", "shop", "library", "games", "restaurant"}
 
     def _avoid(self, life, place):
         """Pick another place of the same kind if someone they dislike is a regular there."""
@@ -687,6 +697,28 @@ class Planner:
         dur = rng.randint(6, 9)
         if "cafe" not in used and hour < 20 and fits(cafe, dur):
             opts.append((0.4 + 1.2 * p.extraversion, "cafe", cafe, dur, {}, f"Coffee at {cafe.name}"))
+
+        # The garden centre (plant lovers, and more in spring)
+        gc = town.by_kind["garden"][0] if town.by_kind.get("garden") else None
+        if gc is not None and "garden" not in used and life.role != "visitor" and fits(gc, 4):
+            wgt = 0.18 * life.green * (1.5 if date.season == "Spring" else 0.4 if date.season == "Winter" else 1.0)
+            if wgt > 0.05:
+                opts.append((wgt, "garden", gc, 4, {}, f"At {gc.name}"))
+
+        # Out to eat: lunch or dinner at a restaurant
+        rest = life.favourite.get("restaurant")
+        if rest is not None and rng.random() < 0.4:
+            rest = rng.choice(town.by_kind["restaurant"])
+        if rest is not None:
+            rest = self._avoid(life, rest)
+            dur = rng.randint(6, 10)
+            lunch, dinner = 11 <= hour <= 13, 17 <= hour <= 20.5
+            if "restaurant" not in used and (lunch or dinner) and fits(rest, dur) and \
+                    p.money > (2000 if dinner else 1200):
+                wgt = (0.15 + 0.4 * p.extraversion) * (1.4 if dinner and date.weekday_index >= 4 else 1.0) \
+                    * (1.3 - p.thrift)
+                what = "Dinner" if dinner else "Lunch"
+                opts.append((wgt, "restaurant", rest, dur, {}, f"{what} at {rest.name}"))
 
         # Bar in the evening, busier at weekends
         bar = self._avoid(life, life.favourite["bar"])

@@ -104,6 +104,8 @@ OPENING = {
     "university":  (8, 18, MON_FRI),
     "stadium":     (8, 22, ALL_WEEK),
     "worship":     (7, 22, ALL_WEEK),
+    "restaurant":  (11, 23, ALL_WEEK),
+    "garden":      (9, 18, ALL_WEEK),
     "campsite":    (0, 24, ALL_WEEK),
 }
 
@@ -140,6 +142,8 @@ PLACE_INFO = {
     "quay":        ("Ferry quay",       (150, 120, 90)),
     "stadium":     ("Ballpark",         (120, 160, 110)),
     "worship":     ("House of worship", (225, 215, 190)),
+    "restaurant":  ("Restaurant",       (230, 140, 110)),
+    "garden":      ("Garden centre",    (130, 190, 110)),
     "campsite":    ("Campsite",         (150, 170, 100)),
     "nature":      ("Nature",           (110, 170, 110)),
 }
@@ -296,6 +300,10 @@ PLACES = [
     ("Harbour", "Harbour Hotel", "hotel", -35, -70, 4, "", (34, 24)),
     ("Harbour", "Ferry Quay", "quay", 40, 50, 5, "", (30, 16)),
     ("Harbour", "Harbour Chapel", "worship", 10, 100, 2, "", (26, 24)),
+    ("Harbour", "Harbour Fish House", "restaurant", -95, -40, 5, "", (30, 20)),
+    ("Market Square", "Bella Piazza", "restaurant", -85, 60, 5, "", (28, 20)),
+    ("Central Station", "Station Diner", "restaurant", 75, 40, 5, "", (28, 18)),
+    ("Old Mill", "Millbrook Garden Centre", "garden", 75, 75, 3, "", (42, 26)),
     ("Forest Edge", "Lantern Hall", "worship", 60, 70, 2, "", (30, 22)),
     # Market Square: shops and town life
     ("Market Square", "Market Lofts", "home", 5, -100, 8, "", (32, 20)),

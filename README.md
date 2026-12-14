@@ -12,6 +12,7 @@ Run:
     python tests_paper.py             # checks for ambitions, the newspaper and the people page
     python tests_events.py            # checks for the ballpark, baseball, campsite and festivals
     python tests_society.py           # checks for favourites, inventory, politics and religion
+    python tests_food.py              # checks for money pages, meals, fridges, restaurants, plants
     python demo_cafe.py               # old text demo: random café pairs, 8 people
     python demo_cafe.py --why         # show why each reaction happened
     python demo_cafe.py --seed 7 --days 10 --people 15
@@ -41,6 +42,8 @@ Run:
 | `baseball.py`     | The Harbour Gulls: players, training, the league, home and away games |
 | `politics.py`     | Parties, the town budget, the mayor, the campaign and the election |
 | `religion.py`     | The Tidekeepers and the Lantern Circle: priests, services, conflict, charity |
+| `food.py`         | Hunger, the fridge, meals at home, packed lunches, canteens and eating out |
+| `garden.py`       | Plants, Millbrook Garden Centre, watering, harvests, flowers as gifts |
 | `guide.py`        | The town guide: institutions, how things work, rules (written from the live town) |
 | `business.py`     | Businesses (sales, stock, suppliers, wages, rent, closing and reopening) and the bank |
 | `social.py`       | Plans and invitations, game nights, clubs, town events, romance |
@@ -311,6 +314,41 @@ line's road. The keys below do the same as the buttons.
   friends here, or started seeing someone, may move to town instead.
 - **Parkside Campsite** (12 pitches, 250 kr a night, one warden): campers come the same way,
   stay 1-4 nights, mostly in summer and at weekends; hardly anyone in winter.
+
+## Money pages
+
+Every payment is recorded: open someone's diary (D) and click **Money** to see this week's
+money in and out by category (rent, food, bills, tax, events, shopping, savings...) and
+every payment, newest first, with when, how much, what and where (scroll with the wheel).
+Businesses have the same page: sales (with the customer), wages, stock, rent, tax.
+
+## Food
+
+- **Hunger:** people get hungry while awake and eat two or three times a day (breakfast,
+  lunch, dinner) when they are hungry and it's a mealtime. Very hungry people get grumpy and
+  tired. The person panel shows hunger and what's in the fridge.
+- **The fridge:** groceries are bought by the meal (55 kr), up to 10 meals a person; the
+  household shares the fridge and shops when it's running low. With an empty fridge and a
+  rumbling stomach: a takeaway pizza. Bills are now 90 kr a day (food is no longer part of it).
+- **Packed food:** a packed lunch for work without a canteen (thrifty people pack anyway),
+  and food for trips to the forest, the lake or the mountains.
+- **Eating out:** three new restaurants (Harbour Fish House, Bella Piazza at Market Square,
+  Station Diner) for lunch and dinner, with cooks and waiters; couples go out for dinner and
+  dates can be dinners. Cafés sell sandwiches, soup and cake; the pubs serve dinner; big
+  workplaces have canteens; staff at cafés, restaurants, bars and the hotel eat at work;
+  events have food stalls; the hotel serves its guests breakfast; campers cook their own.
+
+## Plants and the garden centre
+
+- **Millbrook Garden Centre** by the Old Mill (three staff): houseplants, herbs, flowers,
+  vegetable seedlings (for houses with a garden), pots and soil, watering cans, garden tools,
+  and bouquets. Plant lovers go now and then (most in spring).
+- **Care:** plants need water every few days (outdoor plants get the rain). Left too long -
+  away on the weekend boat, forgotten - they wilt and die. Gardening (the hobby) keeps them
+  thriving. Outdoor plants are cleared away when winter comes.
+- **Vegetables** give a harvest every week in summer and autumn, straight into the fridge.
+- **Flowers as gifts:** for a partner or the person they're dating, and for the host of a
+  birthday party.
 
 ## Politics
 

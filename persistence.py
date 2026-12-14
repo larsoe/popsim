@@ -113,6 +113,10 @@ def load(path="population.db"):
                          "ballpark and the campsite: the map has changed); start a new town instead")
     if not hasattr(world, "politics") or not hasattr(world, "religion"):
         raise ValueError(f"{path} holds a town saved before politics and religion; start a new town instead")
+    if not hasattr(world, "food") or not hasattr(world, "garden"):
+        raise ValueError(f"{path} holds a town saved before meals and the garden centre; start a new town instead")
+    import people
+    people.CLOCK["now"] = world.now
     if not hasattr(world, "favourites"):                # (saved before favourites)
         world.favourites = set()
     world._special_days(world.now.start_of_day())      # (holidays and extra buses this week)

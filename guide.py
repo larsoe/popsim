@@ -101,8 +101,9 @@ def guide(w):
         ("Pay", "Wages are paid per shift. " + "; ".join(pay) + ".", []),
         ("Without a job", f"Students get {kr(DAILY_INCOME['student'])} a day, pensioners "
                           f"{kr(DAILY_INCOME['retired'])} and the unemployed {kr(DAILY_INCOME['unemployed'])}. "
-                          f"Food and bills cost everyone about {kr(COST_OF_LIVING)} a day; rent is "
-                          f"extra (see Homes).", []),
+                          f"Bills (power, phone, insurance) cost about {kr(COST_OF_LIVING)} a day; food "
+                          f"(see Food) and rent (see Homes) come on top. Every payment is on the Money "
+                          f"page of a person's or a business's diary.", []),
         (bank.name, f"Open {days_text(range(6))} 09:00-16:00. Savings earn {100 * SAVINGS_RATE:.0f}% a "
                     f"year. People can borrow (up to {kr(PERSON_LOAN['worker'])} for workers) at "
                     f"{100 * PERSON_LOAN_RATE:.0f}%, paid back over {LOAN_DAYS} days; businesses at "
@@ -237,6 +238,36 @@ def guide(w):
         ("Prices", f"Coffee {kr(PRICE['cafe'])}, a night at the pub about {kr(PRICE['bar'])}, cinema "
                    f"{kr(PRICE['cinema'])}, a book {kr(PRICE['book'])}, a record {kr(PRICE['song'])}, "
                    f"a board game {kr(PRICE['game'])}, gear for a new hobby {kr(PRICE['activity'])}.", []),
+    ]))
+
+    # ---- Food and gardens ----
+    from food import PORTION, FRIDGE, PRICES as MEAL, CANTEENS
+    from garden import PLANTS, BOUQUET, ACCESSORIES
+    rest = [p for p in town.places if p.kind == "restaurant"]
+    gc = town.by_kind["garden"][0]
+    canteens = sorted({p.name for p in town.places if p.kind in CANTEENS})
+    out.append(("Food and gardens", [
+        ("Meals", "People get hungry and eat two or three times a day: breakfast, lunch and dinner. "
+                  "Hungry people get grumpy and tired.", []),
+        ("The fridge", f"Groceries cost {kr(PORTION)} a meal; a fridge holds up to {FRIDGE} meals a "
+                       f"person, and the household shares it. People shop when it is running low. With "
+                       f"an empty fridge and a rumbling stomach they order a takeaway pizza "
+                       f"({kr(MEAL['takeaway'])}).", []),
+        ("Packed food", "People pack a lunch for work if there is no canteen (thrifty people even if "
+                        "there is), and food for trips to the forest, the lake or the mountains.", []),
+        ("Eating out", f"Restaurants ({', '.join(p.name for p in rest)}): lunch {kr(MEAL['restaurant_lunch'])}, "
+                       f"dinner {kr(MEAL['restaurant_dinner'])}, 11:00-23:00. Cafés sell sandwiches, soup and "
+                       f"cake ({kr(MEAL['cafe'])}); the pubs serve dinner ({kr(MEAL['pub'])}). Canteens "
+                       f"({kr(MEAL['canteen'])}) at {', '.join(canteens)}. Staff at cafés, restaurants, bars "
+                       f"and the hotel eat at work. Events have food stalls. Couples go out for dinner now "
+                       f"and then.", []),
+        (gc.name, f"By the Old Mill, open every day 09:00-18:00: houseplants ({kr(PLANTS['houseplant'][0])}), "
+                  f"herbs, flowers for the balcony or garden, vegetable seedlings for those with a garden, "
+                  f"{', '.join(ACCESSORIES)}, and bouquets ({kr(BOUQUET)}) for partners and birthdays.", []),
+        ("Plants", "Plants need watering every few days (outdoor ones get the rain). Left too long - "
+                   "away on the boat, or just forgotten - they wilt and die. Gardening keeps them "
+                   "thriving. Vegetable beds give a harvest every week in summer and autumn, straight "
+                   "into the fridge. Outdoor plants are cleared away when winter comes.", []),
     ]))
 
     # ---- The newspaper ----

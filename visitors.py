@@ -115,6 +115,8 @@ class Visitors:
         init_life(life, w.town, w.now, rng)
         arrive = date.ticks + rng.randint(9 * H, 19 * H)
         life.visit = Visit(kind, date.total_days + nights, arrive, place=place, price=price)
+        life.food = nights * 2 if kind == "camper" else 0       # (campers bring food for the stove)
+        p.hunger = rng.uniform(0.2, 0.5)
         self.pending.append((arrive, life))
 
     def tick(self):

@@ -64,6 +64,8 @@ from newspaper import Newspaper
 from baseball import Baseball
 from politics import Politics
 from religion import Religion
+from food import Food
+from garden import Garden
 
 # News that goes into the diary of a business it mentions (chit-chat and
 # invitations don't: the diary would be all talk)
@@ -136,6 +138,7 @@ class World:
         self.catalog = load_catalog()
         self.town = Town()
         self.now = start or GameTime.from_date(101, "Spring", 1, 0, 0)
+        people_mod.CLOCK["now"] = self.now
         self.seed = seed
         self.factory = PersonFactory(self.catalog, self.rng)
         self.people = [self.factory.create(self.now) for _ in range(n_people)]
@@ -171,6 +174,8 @@ class World:
         self.favourites = set()                   # person ids starred in the viewer
         self.social.setup_clubs()
         self.baseball = Baseball(self)
+        self.food = Food(self)
+        self.garden = Garden(self)
         self.religion = Religion(self)
         self.politics = Politics(self)
         self._new_day()
@@ -220,6 +225,8 @@ class World:
         return self._chem[key]
 
     def add_life(self, life):
+        if hasattr(self, "garden") and not life.plants and life.green == 0.0:
+            self.garden.setup(life)
         self.lives.append(life)
         self.by_id[life.person.id] = life
         self.everyone[life.person.id] = life
@@ -284,6 +291,8 @@ class World:
         self.baseball.tick()
         self.politics.tick()
         self._follow_plans()
+        self.food.tick()
+        self.garden.tick()
         self.visitors.tick()
         self._game_nights()
         self._meetings()
@@ -320,11 +329,13 @@ class World:
                 p.receive(income, {"student": "Student grant", "retired": "Pension",
                                    "unemployed": "Unemployment benefit"}.get(l.role, "Income"))
             p.spend(COST_OF_LIVING, "Bills (power, phone, insurance)", kind="bills")
+            # (food is bought and eaten for real: see food.py)
             # Loneliness: no good company for three days drags the mood down
             if self.tick - l.last_social > 3 * TICKS_PER_DAY:
                 p.change_mood(-0.04 * (0.5 + p.extraversion))
             l.talks_today = 0
-            l.grocery_due -= 1
+        self.food.daily(date)
+        self.garden.daily(date)
         if date.day == 1 or not self.social.events:
             self.social.plan_season(date)
             self._special_days(date)
@@ -1105,6 +1116,8 @@ class World:
             block = l.block_at(tod)
             if block.place is not l.loc:
                 self._finish(l)
+                if l.loc is l.home:
+                    self.food.leaving_home(l, block.place, block)
                 self._start_trip(l, block.place)
                 self._walk(l)                     # set off now, not next tick
             elif l.activity is not block:
@@ -1282,6 +1295,9 @@ class World:
             self._event_done(l, ev)
             return
         if b.kind == "party":
+            appt = b.data.get("appt")
+            if appt is not None:
+                self.garden.party_gift(l, appt.host)
             p.change_mood(0.05)
             self.diary(l, f"{b.label}")
             return
@@ -1294,8 +1310,13 @@ class World:
                               f"(skill {p.skill[act.id]:.1f})")
             l.last_social = self.tick
             return
+        if b.kind == "garden":
+            self.garden.shop(l, b.place)
+            return
         if b.kind == "hobby":
             act = cat.works[b.data["activity"]]
+            if act.title == "Gardening" and b.place is l.home:
+                self.garden.tended(l)
             new = not p.knows(act)
             o = p.experience(act, rng)
             where = "at home" if b.place is l.home else f"at {b.place.name}"
@@ -1308,14 +1329,14 @@ class World:
             self.log("culture", f"{p.name} saw {film.short_title} at {b.place.name} "
                      f"and {self._verdict(o)} it", [p.id])
         elif b.kind == "groceries":
-            if self.economy.sale(b.place, PRICE["groceries"], p):
+            spent = self.food.shop(l, b.place)
+            if spent is None:                     # sold out
                 for m in l.household:
-                    m.grocery_due = rng.randint(3, 4)
-                p.spend(PRICE["groceries"], "Groceries", b.place.name, kind="food")
-                self.stats["grocery trips"] += 1
+                    m.grocery_due = 0
             else:
-                for m in l.household:
-                    m.grocery_due = 1
+                for m in (l.household or [l]):
+                    m.grocery_due = int(self.food.days_left(l) - 1.5)
+                self.stats["grocery trips"] += 1
                 p.change_mood(-0.02)
                 self.log("business", f"{p.first_name} found the shelves empty at {b.place.name}",
                          [p.id], places=[b.place])
@@ -1690,4 +1711,5 @@ class World:
                 "games": "social", "cinema": "culture", "library": "culture",
                 "party": "social", "club_quiz": "social", "club_books": "social",
                 "event": "social", "bank": "shopping", "boat": "travel",
-                "team_bus": "travel", "vote": "social", "service": "social"}.get(k, "home")
+                "team_bus": "travel", "vote": "social", "service": "social",
+                "restaurant": "social", "dinner": "social", "garden": "shopping"}.get(k, "home")

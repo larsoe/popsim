@@ -132,6 +132,7 @@ class Social:
             "hobby": [10, 13] if weekend else [17.5],
             "games": [14, 18.5] if weekend else [18.5, 19],
             "party": [19],
+            "dinner": [18, 19.5],
             "park": [11, 15] if weekend else [17.5],
         }[kind]
         hours = place.open_hours(wd) if place.kind not in ("home", "nature") else (0, 24)
@@ -183,6 +184,9 @@ class Social:
             place, dur, what, price = town.by_kind["cinema"][0], 15, "a film", PRICE["cinema"]
         elif kind == "games":
             place, dur, what, price = host.home, 18, "a game night", 0
+        elif kind == "dinner":
+            place = host.favourite.get("restaurant") or town.by_kind["restaurant"][0]
+            dur, what, price = 9, "dinner", 320
         elif kind == "party":
             place = data.get("place") or host.home
             dur, what, price = 18, "a birthday party", 0
@@ -284,8 +288,12 @@ class Social:
             for pid, r in p.relations.items():
                 if r.role == "dating" and pid in w.by_id and p.id < pid and rng.random() < 0.35:
                     other = w.by_id[pid]
-                    kind = rng.choice(["cafe", "cinema", "bar", "park"])
+                    kind = rng.choice(["cafe", "cinema", "bar", "park", "dinner"])
                     self.invite(life, [other], kind, today + 1, data={"as": "date"})
+                # Couples: a dinner out now and then (more at weekends)
+                if r.role == "partner" and pid in w.by_id and p.id < pid and \
+                        rng.random() < (0.05 if date.weekday_index in (3, 4) else 0.015) * (1.3 - p.thrift):
+                    self.invite(life, [w.by_id[pid]], "dinner", today + 1, data={"as": "date"})
             # Asking a friend out
             friends = [(r.warmth, pid) for pid, r in p.relations.items()
                        if r.warmth > 0.4 and r.meetings and pid in w.by_id
