@@ -39,6 +39,7 @@ HEADLINES = {
     "debate": ["Sparks fly at the debate", "Debate night", "Face to face at the Town Hall"],
     "cuts": ["The mayor makes cuts", "Money runs out at the Town Hall"],
     "decisions": ["The new mayor gets to work", "First decisions at the Town Hall"],
+    "sold": ["Sold!", "New owners", "Keys handed over"],
     "litter": ["New arrivals!", "Puppy love", "A litter in town"],
     "faith": ["A change of heart", "Finding faith", "A new path"],
     "national": ["Flags out for National Day", "A town in its Sunday best", "Hurrah for National Day!"],
@@ -182,6 +183,12 @@ class Newspaper:
                     stories.append((5, H("cuts"), text, ids))
                 elif "first decisions" in text:
                     stories.append((5.5, H("decisions"), text, ids))
+            elif kind == "homes":
+                if "bought a house" in text:
+                    add("Homes for sale", "SOLD: " + text, ids)
+                    stories.append((4, H("sold"), text, ids))
+                elif "paid off" in text:
+                    add("Homes and rent", text, ids)
             elif kind == "health":
                 if "joined" not in text:
                     add("Health", text, ids)
@@ -249,6 +256,16 @@ class Newspaper:
                 wd = WEEKDAY_NAMES[(nxt.day % DAYS_PER_SEASON) % 7]
                 add("Sports", f"Next: the {bb.TEAM} play the {vs} {where} on {wd}"
                               + (" (14:00, 80 kr)" if nxt.home == bb.TEAM else "") + ".")
+        # Homes for sale this week (viewing on Saturday, sold on Sunday)
+        mk = w.market
+        for x in sorted(mk.listings, key=lambda x: (x.sale, x.place.name)):
+            if x.sale > today:
+                x.in_paper = True
+                wd = WEEKDAY_NAMES[(x.viewing % DAYS_PER_SEASON) % 7]
+                price = f"{x.price:,.0f}".replace(",", " ")
+                add("Homes for sale", f"FOR SALE: a house in {x.place.name} ({x.place.street}), asking "
+                                      f"{price} kr. Viewing {wd} 11:00. Seller: {mk.seller_text(x)} "
+                                      f"({x.why}).", list(x.owned.owners) if x.owned else [])
         # Politics: the poll (in the campaign) and the budget
         pol = w.politics
         e = pol.current()
@@ -363,15 +380,16 @@ class Newspaper:
 
         self._stats = Counter(w.stats)
         order = ["Politics", "Town talk", "Faith", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
-                 "Homes and rent", "Health", "Gardens", "Pets", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
+                 "Homes for sale", "Homes and rent", "Health", "Gardens", "Pets", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
                  "Visitors", "Weather", "What's on"]
         for title in order:
             items = sec.get(title)
             if not items:
                 continue
-            if len(items) > MAX_ITEMS:
-                rest = len(items) - (MAX_ITEMS - 1)
-                items = items[:MAX_ITEMS - 1] + [(f"... and {rest} more.", [])]
+            most = 14 if title == "Homes for sale" else MAX_ITEMS
+            if len(items) > most:
+                rest = len(items) - (most - 1)
+                items = items[:most - 1] + [(f"... and {rest} more.", [])]
             issue.sections.append((title, items))
         self.issues.append(issue)
         self.week = []

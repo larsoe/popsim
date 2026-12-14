@@ -68,6 +68,7 @@ from food import Food
 from garden import Garden
 from pets import Pets
 from health import Health
+from market import Market
 import routine as routine_mod
 
 # News that goes into the diary of a business it mentions (chit-chat and
@@ -185,6 +186,7 @@ class World:
         routine_mod.HEALTH[0] = self.health
         self.religion = Religion(self)
         self.politics = Politics(self)
+        self.market = Market(self)
         self._new_day()
 
     # ---- helpers ----
@@ -352,6 +354,7 @@ class World:
         self.garden.daily(date)
         self.pets.daily(date)
         self.health.daily(date)
+        self.market.daily(date)
         for l in self.lives:                      # wages for jobs they have left
             if l.owed:
                 self.economy.pay_wages(l, only_left=True)
@@ -1342,6 +1345,9 @@ class World:
         if b.kind == "gym":
             self.health.at_gym(l, b.place, b.label)
             return
+        if b.kind == "viewing":
+            self.market.at_viewing(l, b.place)
+            return
         if b.kind == "doctor":
             self.health.at_doctor(l, b.place)
             return
@@ -1754,4 +1760,4 @@ class World:
                 "team_bus": "travel", "vote": "social", "service": "social",
                 "restaurant": "social", "dinner": "social", "garden": "shopping",
                 "petshop": "shopping", "vet": "shopping", "dogwalk": "outdoor", "gym": "outdoor",
-                "doctor": "shopping"}.get(k, "home")
+                "doctor": "shopping", "viewing": "shopping"}.get(k, "home")

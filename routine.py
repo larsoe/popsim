@@ -464,6 +464,11 @@ class Planner:
                 dogs = world.pets.dogs(life)
                 cands.append((1.6, Block(s, e, "dogwalk", park, f"Walking {dogs[0].name} in {park.name}"
                                          if dogs else f"Walking the dog in {park.name}")))
+            x = world.market.viewing_today(life, date) if hasattr(world, "market") else None
+            if x is not None:
+                from market import VIEWING
+                cands.append((1.7, Block(VIEWING[0], VIEWING[1], "viewing", x.place,
+                                         f"Viewing a house in {x.place.name}")))
             svc = world.religion.service_today(life, date)
             if svc is not None:
                 cands.append((1.8, Block(svc[0], svc[1], "service", svc[2], svc[3])))

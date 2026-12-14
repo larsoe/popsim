@@ -859,6 +859,15 @@ class Viewer:
             owner = lord.name if lord else "the town (social housing)"
             y = self._text(f"Rent {hs.rent_of(p):,} kr a week per household · {hs.free(p)} of "
                            f"{p.capacity} free · owned by {owner}".replace(",", " "), x, y, self.f_small, DIM)
+            mk = w.market
+            owned = len(mk.owned_in(p))
+            if owned or mk.listing_of(p):
+                txt = f"{owned} owned by the people living there (worth about {mk.value(p):,.0f} kr each)".replace(",", " ")
+                y = self._text(txt, x, y, self.f_small, DIM)
+                for lx in mk.listing_of(p):
+                    txt = (f"FOR SALE: asking {lx.price:,.0f} kr, viewing in {lx.viewing - w.now.total_days} days, "
+                           f"{len(lx.bids)} bids").replace(",", " ")
+                    y = self._text(txt, x, y, self.f_small, (180, 60, 50))
             home = [(l, self._short_doing(l, p)) for l in residents if l.loc is p]
             away = [(l, self._short_doing(l)) for l in residents if l.loc is not p]
             y = self._people_list("At home", home, x, y)
@@ -1119,6 +1128,9 @@ class Viewer:
         else:
             food = f"Hunger: {hw}"
         y = self._text(food, x, y, self.f_small, (190, 80, 60) if hunger > 0.75 else DIM)
+        own = w.market.describe(l)
+        if own:
+            y = self._text(own, x, y, self.f_small, DIM)
         hl = w.health.describe(l)
         for ln in wrap(hl, self.f_small, PANEL_W - 30):
             y = self._text(ln, x, y, self.f_small, (190, 80, 60) if "has " in hl or "(" in hl else DIM)

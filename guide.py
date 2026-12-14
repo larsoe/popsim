@@ -133,6 +133,17 @@ def guide(w):
                        f"{kr(SOCIAL_FULL_RENT)}). When their money recovers they move out again.", []),
         ("Moving", "People who do well may move to a nicer home; a couple who split up means one "
                    "of them moves out to any free home.", []),
+        ("Buying a house", f"Flats are rented; houses can be owned ({len(w.market.owned)} are now). A house "
+                           f"costs about 120 weeks' rent. Buyers pay a 15% deposit and borrow the rest from "
+                           f"the bank (5% a year), paid every 4 weeks instead of rent - a bit less than the "
+                           f"rent would be. The mortgage may cost no more than about 40% of the household's "
+                           f"income.", []),
+        ("Selling", "Owners sell when they move away or move out, when they want something bigger, or "
+                    "when they fall two payments behind (the bank makes them sell). Coast Homes sells an "
+                    "empty house now and then. A house for sale is listed in Monday's paper, shown at a "
+                    "viewing on Saturday at 11:00, and sold on Sunday to the highest bid; with no bids the "
+                    "price comes down and it is listed again. The bank is paid first, the rest goes to the "
+                    "sellers.", []),
     ]))
 
     # ---- Work and learning ----

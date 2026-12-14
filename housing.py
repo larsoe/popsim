@@ -85,8 +85,8 @@ class Housing:
         w = self.world
         e = w.economy
         for hh in self.households():
-            if not hh:
-                continue
+            if not hh or w.market.owns(hh[0]):
+                continue                              # (owners pay the mortgage instead: market.py)
             home = hh[0].home
             rent = self.rent_of(home)
             lord = self.landlord(home)
@@ -189,7 +189,7 @@ class Housing:
         w, rng = self.world, self.world.rng
         homes = [h for h in w.town.places if h.kind == "home" and not is_social(h)]
         for hh in self.households():
-            if not hh:
+            if not hh or w.market.owns(hh[0]):
                 continue
             home = hh[0].home
             money = sum(m.person.money + m.person.savings for m in hh)
