@@ -58,13 +58,14 @@ print("3. uneven tastes:", {a: round(v, 1) for a, v in avg.items()}, "works know
 # 4. Ownership: only ownable things they know; fans own more
 for p in ppl:
     assert p.owned <= set(p.opinions)
-    assert not any(w.startswith("activity:") for w in p.owned)
+    # activities they own are their gear: only for things they have done a lot
+    assert all(p.practice_count.get(w, 0) >= 4 for w in p.owned if w.startswith("activity:"))
 owned_by = {a: [] for a in att}
 for p in ppl:
     for kind, a in p.attitude.items():
         owned_by[a].append(sum(1 for w in p.owned if w.startswith(kind + ":")))
 assert sum(owned_by["fan"]) / len(owned_by["fan"]) > sum(owned_by["casual"]) / len(owned_by["casual"])
-print("4. ownership: fans own more, activities are never owned")
+print("4. ownership: fans own more; gear only for activities they do a lot")
 
 # 5. Skill grows with practice, independently of enjoyment
 rng = random.Random(5)
