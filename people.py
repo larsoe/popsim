@@ -114,6 +114,9 @@ class Person:
     favourites: list = field(default_factory=list)     # work ids
     owned: set = field(default_factory=set)            # work ids (activities: their gear)
     got: dict = field(default_factory=dict)            # work id -> (day, how) for things got in town
+    party: str = None                                  # politics.PARTIES member
+    leanings: dict = field(default_factory=dict)       # party -> 0..1 (how much they like it)
+    politics: float = 0.0                              # how much they care about politics
     skill: dict = field(default_factory=dict)          # work id -> 0..10 (games, activities)
     practice_count: dict = field(default_factory=dict) # work id -> times done
     exposure: Counter = field(default_factory=Counter) # topic -> number of experiences

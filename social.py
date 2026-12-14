@@ -493,6 +493,9 @@ class Social:
                 p = l.person
                 if self.busy(l, day, ev.start, ev.end) or spending_factor(p, ev.price) <= 0:
                     continue
+                if ev.kind in ("rally", "debate"):
+                    desire[l] = w.politics.desire(l, ev)
+                    continue
                 interest = sum(p.interest(t) for t in sorted(ev.topics)) / len(ev.topics)
                 # the event's own theme (genre, director...) matters most
                 theme = [t for t in ev.topics if t not in ("Music", "Film", "Books")]
@@ -756,3 +759,8 @@ class TownEvent:
     organisers: set = field(default_factory=set)   # club members running it
     game: object = None                            # baseball.Game for home games
     turned_away: int = 0                           # came, but it was full
+    full_price: int = None                         # (price is what people pay: see politics.py)
+
+    def __post_init__(self):
+        if self.full_price is None:
+            self.full_price = self.price

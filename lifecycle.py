@@ -185,6 +185,9 @@ class LifeEvents:
         w = self.world
         if l.course is not None and l.course.sponsor is not None:
             l.course.sponsor.kept_for = None
+        if l.job is not None and l.job.title == "mayor":
+            l.job = None
+            w.politics.mayor_left(l)
         l.course = None
         if l.job:
             w.vacancies.append(l.job)
@@ -228,6 +231,9 @@ class LifeEvents:
         w = self.world
         if l.course is not None and l.course.sponsor is not None:
             l.course.sponsor.kept_for = None
+        if l.job is not None and l.job.title == "mayor":
+            l.job = None
+            w.politics.mayor_left(l)
         if l.job:
             w.vacancies.append(l.job)
         w.log("life", f"{l.person.name} moved away from town", [l.person.id])

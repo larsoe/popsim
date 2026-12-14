@@ -415,6 +415,10 @@ class Planner:
                 if act is not None:
                     data["activity"] = act.id
                 cands.append((2, Block(club.start, club.end, club.kind, club.place, club.name, data=data)))
+            vote = world.politics.votes_today(life, date)
+            if vote is not None:
+                hall = self.town.by_kind["townhall"][0]
+                cands.append((2.5, Block(vote[0], vote[1], "vote", hall, f"Voting at {hall.name}")))
             for prio, kind, s, e, label, data in world.baseball.blocks(life, date):
                 cands.append((prio, Block(s, e, kind, world.baseball.ballpark, label, data=data)))
             for ev in social.todays_events(date.total_days):

@@ -863,6 +863,44 @@ class Viewer:
                                + (" (unsold seats 30% off today)" if w.now.weekday_index == 4 else ""),
                                x, y, self.f_small, DIM)
                 y = self._people_list("Booked", people, x, y)
+        if p.kind == "townhall":
+            pol = w.politics
+            from politics import PARTIES, PROGRAMMES, ELECTION_DAY
+            mayor = w.everyone.get(pol.mayor)
+            if mayor is not None:
+                y = self._text(f"Mayor: {mayor.person.name} ({pol.party})", x, y, self.f_small,
+                               PARTIES[pol.party]["colour"])
+                self.links.append((pygame.Rect(x, y - 14, PANEL_W - 30, 14), ("person", mayor)))
+            plans = "; ".join(PROGRAMMES[pr] for pr in pol.programmes) or "no extra programmes"
+            for ln in wrap(f"Programmes: {plans}. Income tax {100 * pol.tax_rate():.0f}%, business tax "
+                           f"{100 * pol.business_tax_rate():.0f}%.", self.f_small, PANEL_W - 30):
+                y = self._text(ln, x, y, self.f_small, DIM)
+            y = self._text(f"Town account: {pol.treasury:,.0f} kr".replace(",", " "), x, y, self.f_small, DIM)
+            members = {party: len(pol.members(party)) for party in PARTIES}
+            y = self._text("Members: " + ", ".join(f"{PARTIES[k]['short']} {v}" for k, v in members.items()),
+                           x, y, self.f_small, DIM)
+            e = pol.current()
+            doy = w.now.total_days % 112
+            if e is not None and e.winner is None:
+                days = ELECTION_DAY - doy
+                y = self._text(f"Election {'today (08:00-20:00)' if days == 0 else f'in {days} days'}; "
+                               f"{len(e.voters)} have voted" if days == 0 else
+                               f"Election in {days} days. Poll: " + ", ".join(
+                                   f"{PARTIES[k]['short']} {v}%" for k, v in sorted(pol.poll().items(),
+                                                                                    key=lambda kv: -kv[1])),
+                               x, y, self.f_small, DIM)
+                for party, pid in sorted(e.candidates.items()):
+                    c = w.everyone.get(pid)
+                    if c is not None:
+                        y = self._text(f"  {party}: {c.person.name}", x, y, self.f_small,
+                                       PARTIES[party]["colour"])
+                        self.links.append((pygame.Rect(x, y - 14, PANEL_W - 30, 14), ("person", c)))
+            elif e is not None and e.votes:
+                total = sum(e.votes.values())
+                y = self._text(f"Last election (spring {e.year}): " + ", ".join(
+                    f"{PARTIES[k]['short']} {100 * v / total:.0f}%" for k, v in sorted(
+                        e.votes.items(), key=lambda kv: -kv[1])) + f"; turnout {100 * e.turnout:.0f}%",
+                    x, y, self.f_small, DIM)
         if p.kind == "stadium":
             bb = w.baseball
             for ln in wrap(f"Home of the {bb.TEAM} ({len(bb.players)} players). Training Tuesday and "
@@ -1041,6 +1079,20 @@ class Viewer:
             study += f" · taking {c.name} ({c.done}/{c.needed}" + (", paid by employer)" if c.sponsor else ")")
         for ln in wrap(study, self.f_small, PANEL_W - 30):
             y = self._text(ln, x, y, self.f_small, DIM)
+        pol = w.politics
+        from politics import PARTIES
+        if l.role != "visitor" and p.age(w.now) >= 18:
+            if pol.mayor == p.id:
+                txt, col = f"Mayor ({pol.party})", PARTIES[pol.party]["colour"]
+            elif pol.is_candidate(l):
+                txt, col = f"{pol.is_candidate(l)}'s candidate for mayor", PARTIES[pol.is_candidate(l)]["colour"]
+            elif p.party:
+                txt, col = f"Member of {p.party}", PARTIES[p.party]["colour"]
+            else:
+                fav = pol.favourite_party(l)
+                care = "keen on politics" if p.politics > 0.6 else "not very political" if p.politics < 0.25 else ""
+                txt, col = f"Leans towards {fav}" + (f" ({care})" if care else ""), DIM
+            y = self._text(txt, x, y, self.f_small, col)
         if w.baseball.plays(l):
             y = self._text(f"Plays baseball for the {w.baseball.TEAM} "
                            f"(skill {p.skill.get(w.baseball.activity.id, 0):.1f})", x, y, self.f_small, (40, 90, 160))

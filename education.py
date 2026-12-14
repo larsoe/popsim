@@ -30,6 +30,7 @@ QUALS = ("high school", "college", "driver licence")
 
 # Job title -> qualification it needs
 REQUIRES = {
+    "mayor": "elected",               # (nobody is hired as mayor: see politics.py)
     "bus driver": "driver licence", "rush-hour driver": "driver licence",
     "night bus driver": "driver licence",
     "teacher": "college", "lecturer": "college", "nurse": "college", "bank clerk": "college",

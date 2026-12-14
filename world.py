@@ -61,6 +61,7 @@ from boat import Boat
 from ambitions import Ambitions
 from newspaper import Newspaper
 from baseball import Baseball
+from politics import Politics
 
 # News that goes into the diary of a business it mentions (chit-chat and
 # invitations don't: the diary would be all talk)
@@ -168,6 +169,7 @@ class World:
         self.favourites = set()                   # person ids starred in the viewer
         self.social.setup_clubs()
         self.baseball = Baseball(self)
+        self.politics = Politics(self)
         self._new_day()
 
     # ---- helpers ----
@@ -276,6 +278,7 @@ class World:
         self._move_people()
         self.boat.tick()                          # (the boat leaves before people move on)
         self.baseball.tick()
+        self.politics.tick()
         self._follow_plans()
         self.visitors.tick()
         self._game_nights()
@@ -324,6 +327,7 @@ class World:
         if date.weekday_index == 0 and today > self.economy.start_day:
             self.paper.publish(date)
         self.baseball.daily(date)
+        self.politics.daily(date)
         self.social.daily(date)
         self.social.weather_check(today, self.weather)
         self.social.decide_attendance(today, self.weather)
@@ -462,8 +466,9 @@ class World:
         late = sum(1 for l in drivers if l.job.title == "bus driver" and l.job.start >= 60)
         rush = sum(1 for l in drivers if l.job.title == "rush-hour driver") if wd < 5 else 0
         have = min(early, late)
-        steps = (3, 4, 6, 9)
-        gap = {ln.number: 3 for ln in town.lines}
+        base = 2 if self.politics.active("buses") else 3      # (Green Fjord: every 20 minutes)
+        steps = (2, 3, 4, 6, 9)
+        gap = {ln.number: base for ln in town.lines}
 
         def need(g):
             return sum(town.buses_needed(town.line(n), g[n]) for n in g)
@@ -473,14 +478,14 @@ class World:
                 gap[n], -town.buses_needed(town.line(n), gap[n]), n))
             gap[best] = steps[steps.index(gap[best]) + 1]
         spare = have - need(gap) + rush
-        busy = {n: (2 if gap[n] == 3 else gap[n]) for n in gap}
+        busy = {n: (2 if gap[n] <= 3 else gap[n]) for n in gap}
         while need(busy) - need(gap) > spare and any(busy[n] < gap[n] for n in busy):
             n = max((n for n in busy if busy[n] < gap[n]), key=lambda n: -n)
             busy[n] = gap[n]
         old = getattr(town, "service", None)
         town.service = {n: (gap[n], busy[n]) for n in gap}
         if old != town.service:
-            thin = [f"{town.line(n).name} every {gap[n] * 10} min" for n in sorted(gap) if gap[n] > 3]
+            thin = [f"{town.line(n).name} every {gap[n] * 10} min" for n in sorted(gap) if gap[n] > base]
             if thin:
                 self.log("buses", "Too few bus drivers today: " + ", ".join(thin), places=[depot])
             elif old is not None:
@@ -1139,8 +1144,10 @@ class World:
         appt = block.data.get("appt")
         if appt is not None:
             appt.showed_up.add(l.person.id)
+        if block.kind == "vote":
+            self.politics.cast(l)
         if block.kind in ("work", "study", "course", "sleep", "morning", "home", "home_leisure", "bank",
-                          "boat", "team_bus") or block.data.get("team") \
+                          "boat", "team_bus", "vote") or block.data.get("team") \
                 or place.kind == "home":
             return
         p = l.person
@@ -1219,6 +1226,10 @@ class World:
         if price and b.kind not in ("shop",):
             if self.economy.sale(b.place, price, p):
                 p.money -= price
+                ev = b.data.get("event")
+                full = getattr(ev, "full_price", price) if ev is not None else price
+                if full > price:
+                    self.politics.subsidise(full - price)
             else:
                 p.change_mood(-0.02)
                 self.log("business", f"{p.first_name} found {b.place.name} sold out", [p.id],
@@ -1622,6 +1633,7 @@ class World:
         self.log("talk", f"{pa.name} and {pb.name} talked at {where}{change}{gossip}", [pa.id, pb.id])
         self.social.after_conversation(a, b)
         self.education.share_news(a, b)
+        self.politics.talk(a, b)
 
     # ---- describing a person (for the viewer) ----
 
@@ -1663,4 +1675,4 @@ class World:
                 "games": "social", "cinema": "culture", "library": "culture",
                 "party": "social", "club_quiz": "social", "club_books": "social",
                 "event": "social", "bank": "shopping", "boat": "travel",
-                "team_bus": "travel"}.get(k, "home")
+                "team_bus": "travel", "vote": "social"}.get(k, "home")

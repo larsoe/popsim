@@ -35,6 +35,10 @@ HEADLINES = {
     "loss": ["Gulls grounded", "A tough day for the Gulls", "Defeat for the Gulls"],
     "final_win": ["CHAMPIONS!", "The Gulls win the league!"],
     "final_loss": ["So close: Gulls lose the final", "Heartbreak in the final"],
+    "campaign": ["The race for mayor is on", "Election fever", "Who will run the town?"],
+    "debate": ["Sparks fly at the debate", "Debate night", "Face to face at the Town Hall"],
+    "cuts": ["The mayor makes cuts", "Money runs out at the Town Hall"],
+    "decisions": ["The new mayor gets to work", "First decisions at the Town Hall"],
     "national": ["Flags out for National Day", "A town in its Sunday best", "Hurrah for National Day!"],
     "festival": ["Harbour Festival rocks the square", "Festival fever", "Music all weekend"],
 }
@@ -166,6 +170,20 @@ class Newspaper:
                     add("What's on", text, ids)
                 elif "turned away" in text:
                     add("What's on", text, ids)
+            elif kind == "politics":
+                add("Politics", text, ids)
+                if "campaign has started" in text:
+                    stories.append((6, H("campaign"), text, ids))
+                elif "debate" in text:
+                    stories.append((6.5, H("debate"), text, ids))
+                elif "ended" in text:
+                    stories.append((5, H("cuts"), text, ids))
+                elif "first decisions" in text:
+                    stories.append((5.5, H("decisions"), text, ids))
+            elif kind == "election":
+                add("Politics", text, ids)
+                stories.append((12, text.split(" (")[0] + (" re-elected!" if "re-elected" in text
+                                                           else " is the new mayor"), text, ids))
             elif kind == "baseball":
                 add("Sports", text, ids)
                 if "final" in text and ("won" in text or "lost" in text):
@@ -192,6 +210,17 @@ class Newspaper:
                 wd = WEEKDAY_NAMES[(nxt.day % DAYS_PER_SEASON) % 7]
                 add("Sports", f"Next: the {bb.TEAM} play the {vs} {where} on {wd}"
                               + (" (14:00, 80 kr)" if nxt.home == bb.TEAM else "") + ".")
+        # Politics: the poll (in the campaign) and the budget
+        pol = w.politics
+        e = pol.current()
+        from politics import PARTIES, ELECTION_DAY
+        if e is not None and e.winner is None and (today % 112) <= ELECTION_DAY:
+            poll = pol.poll()
+            add("Politics", "Our poll: " + ", ".join(f"{k} {v}%" for k, v in sorted(
+                poll.items(), key=lambda kv: -kv[1])) + f". The town votes on Saturday, spring {ELECTION_DAY + 1}.")
+        text = pol.budget_text()
+        if text:
+            add("Politics", text)
         # Big days of the week
         for ev in w.social.events:
             if today - 7 <= ev.day < today and not ev.cancelled and ev.kind in ("national", "festival_town"):
@@ -294,7 +323,7 @@ class Newspaper:
         if w.showing:
             add("What's on", "At the cinema: " + ", ".join(f.short_title for f in w.showing))
 
-        order = ["Town talk", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
+        order = ["Politics", "Town talk", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
                  "Homes and rent", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
                  "Visitors", "Weather", "What's on"]
         for title in order:

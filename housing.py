@@ -86,6 +86,8 @@ class Housing:
             rent = self.rent_of(home)
             payers = [m for m in hh if m.role != "visitor"]
             share = rent / len(payers)
+            if not self._can_pay(payers, rent):
+                w.politics.rent_help(payers, rent)          # (rent support, if the mayor runs it)
             if self._can_pay(payers, rent):
                 # Each pays their share; the others help out if one is short
                 short = 0.0

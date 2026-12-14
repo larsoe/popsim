@@ -310,7 +310,8 @@ class Baseball:
         s = sorted((l.person.skill.get(self.activity.id, 0) for l in lineup), reverse=True)
         s += [1.0] * (LINEUP - len(s))          # (missing players: the coach fills in)
         practice = sum(self.trained.get(l.person.id, 0) for l in lineup) / LINEUP
-        return sum(s) / LINEUP + min(1.0, practice * 0.06)
+        bonus = self.world.politics.team_bonus() if hasattr(self.world, "politics") else 0.0
+        return sum(s) / LINEUP + min(1.0, practice * 0.06) + bonus
 
     def _play_all(self, today):
         for g in self.games:
