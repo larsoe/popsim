@@ -31,6 +31,7 @@ QUALS = ("high school", "college", "driver licence")
 # Job title -> qualification it needs
 REQUIRES = {
     "mayor": "elected",               # (nobody is hired as mayor: see politics.py)
+    "Tidewarden": "high school", "Lanternkeeper": "high school",
     "bus driver": "driver licence", "rush-hour driver": "driver licence",
     "night bus driver": "driver licence",
     "teacher": "college", "lecturer": "college", "nurse": "college", "bank clerk": "college",
@@ -61,6 +62,8 @@ def needs(job):
 
 def qualified(life, job):
     q = needs(job)
+    if q == "elected":                    # the mayor's job: only the one who holds it
+        return life.job is job
     return q is None or q in life.quals
 
 

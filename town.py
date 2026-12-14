@@ -103,6 +103,7 @@ OPENING = {
     "quay":        (16, 19, frozenset({4, 6})),
     "university":  (8, 18, MON_FRI),
     "stadium":     (8, 22, ALL_WEEK),
+    "worship":     (7, 22, ALL_WEEK),
     "campsite":    (0, 24, ALL_WEEK),
 }
 
@@ -138,6 +139,7 @@ PLACE_INFO = {
     "hotel":       ("Hotel",            (110, 150, 190)),
     "quay":        ("Ferry quay",       (150, 120, 90)),
     "stadium":     ("Ballpark",         (120, 160, 110)),
+    "worship":     ("House of worship", (225, 215, 190)),
     "campsite":    ("Campsite",         (150, 170, 100)),
     "nature":      ("Nature",           (110, 170, 110)),
 }
@@ -293,6 +295,8 @@ PLACES = [
     ("Harbour", "Coast Homes", "housing", -70, 70, 2, "", None),
     ("Harbour", "Harbour Hotel", "hotel", -35, -70, 4, "", (34, 24)),
     ("Harbour", "Ferry Quay", "quay", 40, 50, 5, "", (30, 16)),
+    ("Harbour", "Harbour Chapel", "worship", 10, 100, 2, "", (26, 24)),
+    ("Forest Edge", "Lantern Hall", "worship", 60, 70, 2, "", (30, 22)),
     # Market Square: shops and town life
     ("Market Square", "Market Lofts", "home", 5, -100, 8, "", (32, 20)),
     ("Market Square", "Market Court", "home", 90, 90, 10, "", (30, 20)),

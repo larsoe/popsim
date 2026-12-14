@@ -11,6 +11,7 @@ Run:
     python tests_social.py            # checks for weather, money, plans, friction, romance (~30 s)
     python tests_paper.py             # checks for ambitions, the newspaper and the people page
     python tests_events.py            # checks for the ballpark, baseball, campsite and festivals
+    python tests_society.py           # checks for favourites, inventory, politics and religion
     python demo_cafe.py               # old text demo: random café pairs, 8 people
     python demo_cafe.py --why         # show why each reaction happened
     python demo_cafe.py --seed 7 --days 10 --people 15
@@ -38,6 +39,8 @@ Run:
 | `ambitions.py`    | What people want (a degree, a better job, savings, the boat, a nicer home, ...) |
 | `newspaper.py`    | The weekly newspaper, out every Monday, and its archive |
 | `baseball.py`     | The Harbour Gulls: players, training, the league, home and away games |
+| `politics.py`     | Parties, the town budget, the mayor, the campaign and the election |
+| `religion.py`     | The Tidekeepers and the Lantern Circle: priests, services, conflict, charity |
 | `business.py`     | Businesses (sales, stock, suppliers, wages, rent, closing and reopening) and the bank |
 | `social.py`       | Plans and invitations, game nights, clubs, town events, romance |
 | `lifecycle.py`    | Birthdays, retiring, jobs, moving, newcomers, leaving, moving in, break-ups |
@@ -148,7 +151,9 @@ line's road. The keys below do the same as the buttons.
 | M / G / C / D | map / friendship network / charts / diary of the selected person or business |
 | B | all businesses: cash, last week's profit, debt, staff, customers (click one for its diary) |
 | W | the newspaper (left/right or the numbers at the top: older issues) |
-| P | everyone, A-Z by surname, with age, job, home and mood; click a name (wheel / Page Up/Down to scroll) |
+| P | everyone, A-Z by surname, with age, job, home, mood and faith; click a name (wheel / Page Up/Down to scroll); the Favourites button shows only your favourites |
+| F | make the selected person a favourite (or click the star next to their name): a star wherever their name appears, and a gold ring on the map |
+| I | everything the selected person owns, with what they thought of it (or click "Owns ..." in their panel) |
 | T | the selected person's last conversation |
 | TAB | a random person |
 | N | skip to tomorrow morning |
@@ -304,6 +309,50 @@ line's road. The keys below do the same as the buttons.
   friends here, or started seeing someone, may move to town instead.
 - **Parkside Campsite** (12 pitches, 250 kr a night, one warden): campers come the same way,
   stay 1-4 nights, mostly in summer and at weekends; hardly anyone in winter.
+
+## Politics
+
+- **Four parties** (made up): **Harbour Labour** (rent support, a town jobs scheme; income tax
+  10%), **Enterprise Party** (low taxes, 5% and 0.5% on business sales; cheaper rent for
+  businesses; a leaner town hall), **Green Fjord** (buses every 20 minutes all day; upkeep of
+  parks, beach and forest, which makes time outdoors nicer; tax 9%) and **Town & Culture**
+  (half-price tickets for concerts, festivals and games; money for the Harbour Gulls; tax 9%).
+- **Members and leanings:** about a third of adults are members, chosen by their situation
+  (pay, wealth, owning a business, renting), interests and faith. Everyone leans more or
+  less towards each party. In conversation, friends sway each other; two keen people who
+  disagree can argue and cool a little. Strong leanings turn into joining (or switching).
+- **The town budget:** income tax on wages and a tax on business sales come in every day; the
+  town's running costs and the mayor's programmes go out (town helpers, park keepers and
+  extra drivers are real jobs the town pays for). If the money runs out, the mayor cuts the
+  dearest programme. The Town Hall's panel and the paper show the account.
+- **The election** (one-year terms): the parties pick candidates on spring 1; each holds a
+  rally on Town Square, and there is a debate at the Town Hall on spring 13 (the winner gains
+  votes). On **spring 20** (a Saturday) people walk to the Town Hall to vote, 08:00-20:00 (rain,
+  work and a bad mood keep some at home). Members vote for their party about 85% of the time;
+  the rest by their leanings, and how the town is doing (mood, unemployment) counts for or
+  against the mayor's party. The new mayor works at the Town Hall from Monday and their
+  party's programmes start. The paper prints polls, the debate, the result and the budget.
+
+## Religion
+
+- **Two made-up faiths:** the **Tidekeepers** (the sea; faithfulness and looking after your
+  own) at **Harbour Chapel**, with two priests (Tidewardens), service Sunday 10:00; and the
+  **Lantern Circle** (light and learning; music and nature) at **Lantern Hall**, Forest Edge,
+  with two Lanternkeepers, service Friday 19:00. About a third of the town in each, a third
+  not religious. Households mostly share a faith.
+- **Devotion** from casual to devout: the devout rarely miss a service; the collection goes
+  to the congregation's fund. Services lift the mood and are a place to meet people.
+- **Celebrations:** the Blessing of the Boats (summer 6, at the Harbour) and the Night of
+  Lanterns (winter 14, on Mirror Lake), in the events calendar and the paper.
+- **Conflict:** when faith comes up, a devout believer and someone of the other faith (or
+  none) may disagree and cool towards each other, more if both are devout or not very
+  agreeable. Couples of different faiths (with a devout partner) have more rows. Each faith
+  leans towards two parties (Tidekeepers: Labour and Enterprise; Lantern Circle: Culture and
+  Green).
+- **Changing faith:** a close friend's or partner's faith can rub off; hard times can shake
+  it; now and then someone converts. It's in the paper.
+- **Charity:** the fund helps members who can't pay the rent (before the town's rent support),
+  and the priests visit lonely members.
 
 ## Baseball
 

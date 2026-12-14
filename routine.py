@@ -57,6 +57,7 @@ JOB_TYPES = {
     "depot":       ("bus driver",         [(5, 14), (13.5, 24)], "rota"),
     "stadium":     ("groundskeeper",      [(8, 16)],           "rota6"),
     "campsite":    ("campsite warden",    [(9, 18)],           "every"),
+    "worship":     ("priest",             [(8, 16)],           "every"),   # (see make_job)
 }
 # Bus drivers: early and late shifts, and every fifth a rush-hour driver
 # with a split shift (morning and afternoon rush)
@@ -114,6 +115,11 @@ def make_job(place, rng, i=None):
         off = (i // 2 * 3 + (kind == "L")) % 7
         return Job(title, place, round(s * H), min(round(e * H), TICKS_PER_DAY - 1),
                    frozenset(d for d in ALL_WEEK if d != off))
+    if place.kind == "worship":               # the faith's own priests (see religion.py)
+        from religion import FAITHS
+        spec = next(s for s in FAITHS.values() if s["place"] == place.name)
+        title = spec["priest"]
+        shifts = [(8, 16)] if spec["weekday"] == 6 else [(12, 21)]
     if place.kind == "hotel" and i % 4 >= 2:  # two of the four hotel staff keep the rooms
         title, shifts = "housekeeper", [(8, 15)]
     s, e = shifts[i % len(shifts)]
@@ -415,10 +421,13 @@ class Planner:
                 if act is not None:
                     data["activity"] = act.id
                 cands.append((2, Block(club.start, club.end, club.kind, club.place, club.name, data=data)))
+            svc = world.religion.service_today(life, date)
+            if svc is not None:
+                cands.append((1.8, Block(svc[0], svc[1], "service", svc[2], svc[3])))
             vote = world.politics.votes_today(life, date)
             if vote is not None:
                 hall = self.town.by_kind["townhall"][0]
-                cands.append((2.5, Block(vote[0], vote[1], "vote", hall, f"Voting at {hall.name}")))
+                cands.append((1.4, Block(vote[0], vote[1], "vote", hall, f"Voting at {hall.name}")))
             for prio, kind, s, e, label, data in world.baseball.blocks(life, date):
                 cands.append((prio, Block(s, e, kind, world.baseball.ballpark, label, data=data)))
             for ev in social.todays_events(date.total_days):
@@ -433,6 +442,9 @@ class Planner:
                 fixed.append(b)
             elif world is not None and "appt" in b.data:
                 world.missed_appointment(life, b.data["appt"])
+        # Off on the weekend boat: nothing else after it today
+        if any(b.kind == "boat" for b in fixed):
+            fixed = [b for b in fixed if b.kind == "boat" or b.end + 2 <= 17 * H]
         # A visit to the bank: to ask for a loan, or now and then an errand
         if world is not None and (life.needs_bank or rng.random() < 0.012):
             bank = world.economy.bank.place

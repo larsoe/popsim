@@ -436,6 +436,8 @@ class Social:
         if season == "Summer":
             evs.append(TownEvent("Beach party", "party", rng.choice(sat), 18 * H, 23 * H,
                                  place["Sandvik Beach"], {"Party", "Summer fun", "Danceable"}, 0, True, []))
+        if hasattr(w, "religion"):
+            evs += w.religion.season_events(date, first)
         if season == "Winter":
             for d in range(3):
                 evs.append(TownEvent("Christmas market", "market", first + 19 + d, 15 * H, 21 * H,
@@ -495,6 +497,9 @@ class Social:
                     continue
                 if ev.kind in ("rally", "debate"):
                     desire[l] = w.politics.desire(l, ev)
+                    continue
+                if ev.kind == "faith":
+                    desire[l] = w.religion.desire(l, ev) * (weather.outdoor_factor() if ev.outdoor else 1)
                     continue
                 interest = sum(p.interest(t) for t in sorted(ev.topics)) / len(ev.topics)
                 # the event's own theme (genre, director...) matters most
@@ -625,6 +630,10 @@ class Social:
         if a.job and b.job and abs(a.job.start - b.job.start) >= 48:
             hit += 0.006
             stress += 0.2
+        # Different faiths (if one of them is devout)
+        strain = w.religion.strain(pa, pb) if hasattr(w, "religion") else 0.0
+        hit += 0.006 * strain
+        stress += strain
         # Good times: both in a good mood
         if pa.mood > 0.2 and pb.mood > 0.2:
             hit -= 0.003
@@ -639,7 +648,8 @@ class Social:
             pa.change_mood(-0.05)
             pb.change_mood(-0.05)
             w.stats["rows"] += 1
-            w.log("romance", f"{pa.first_name} and {pb.first_name} had a row about {rng.choice(self.ROWS)}",
+            topic = "faith" if strain and rng.random() < 0.5 else rng.choice(self.ROWS)
+            w.log("romance", f"{pa.first_name} and {pb.first_name} had a row about {topic}",
                   [pa.id, pb.id])
         # Jealousy: the partner is getting close to someone else
         for x, y, ryx in ((pa, pb, rba), (pb, pa, rab)):
@@ -738,7 +748,7 @@ class Club:
 CLUB_ORGANISERS = 4        # members a club needs to run a festival
 NATIONAL_DAY = 17          # of spring
 FESTIVAL_DAY = 19          # of summer (a Friday): the Harbour Festival, Fri-Sun
-EVENT_CAPACITY = {"national": 1000, "festival_town": 260}
+EVENT_CAPACITY = {"national": 1000, "festival_town": 260, "debate": 90, "rally": 150, "faith": 250}
 VENUE_CAPACITY = {"The Square Pub": 35, "Bio Central": 45, "Town Library": 40,
                   "Town Square": 90, "South Park": 80, "Sandvik Beach": 80, "University Ballpark": 220}
 

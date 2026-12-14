@@ -117,6 +117,9 @@ class Person:
     party: str = None                                  # politics.PARTIES member
     leanings: dict = field(default_factory=dict)       # party -> 0..1 (how much they like it)
     politics: float = 0.0                              # how much they care about politics
+    faith: str = None                                  # religion.FAITHS, or None
+    devotion: float = 0.0                              # 0 casual .. 1 devout
+    faith_pull: float = 0.0                            # a friend's faith rubbing off
     skill: dict = field(default_factory=dict)          # work id -> 0..10 (games, activities)
     practice_count: dict = field(default_factory=dict) # work id -> times done
     exposure: Counter = field(default_factory=Counter) # topic -> number of experiences

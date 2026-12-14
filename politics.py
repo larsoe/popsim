@@ -427,7 +427,7 @@ class Politics:
         if life.role == "visitor" or life.person.age(date) < 18:
             return None
         p = life.person
-        chance = 0.6 + 0.3 * p.politics + 0.12 * (p.party is not None) + 0.1 * p.mood
+        chance = 0.65 + 0.3 * p.politics + 0.12 * (p.party is not None) + 0.1 * p.mood
         if w.weather is not None and w.weather.outdoor_factor() < 0.4:
             chance -= 0.12
         if w.rng.random() >= chance:

@@ -62,6 +62,7 @@ from ambitions import Ambitions
 from newspaper import Newspaper
 from baseball import Baseball
 from politics import Politics
+from religion import Religion
 
 # News that goes into the diary of a business it mentions (chit-chat and
 # invitations don't: the diary would be all talk)
@@ -169,6 +170,7 @@ class World:
         self.favourites = set()                   # person ids starred in the viewer
         self.social.setup_clubs()
         self.baseball = Baseball(self)
+        self.religion = Religion(self)
         self.politics = Politics(self)
         self._new_day()
 
@@ -327,6 +329,7 @@ class World:
         if date.weekday_index == 0 and today > self.economy.start_day:
             self.paper.publish(date)
         self.baseball.daily(date)
+        self.religion.daily(date)
         self.politics.daily(date)
         self.social.daily(date)
         self.social.weather_check(today, self.weather)
@@ -1250,6 +1253,9 @@ class World:
         if b.kind == "bank":
             self.economy.at_bank(l)
             return
+        if b.kind == "service":
+            self.religion.at_service(l, b.place)
+            return
         if b.kind == "study":
             l.study_days += 1
             self.diary(l, f"Lectures at the University ({l.study_days} days towards a degree)")
@@ -1634,6 +1640,7 @@ class World:
         self.social.after_conversation(a, b)
         self.education.share_news(a, b)
         self.politics.talk(a, b)
+        self.religion.talk(a, b)
 
     # ---- describing a person (for the viewer) ----
 
@@ -1675,4 +1682,4 @@ class World:
                 "games": "social", "cinema": "culture", "library": "culture",
                 "party": "social", "club_quiz": "social", "club_books": "social",
                 "event": "social", "bank": "shopping", "boat": "travel",
-                "team_bus": "travel", "vote": "social"}.get(k, "home")
+                "team_bus": "travel", "vote": "social", "service": "social"}.get(k, "home")

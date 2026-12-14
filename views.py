@@ -867,7 +867,8 @@ class PeopleView:
                     pygame.draw.rect(screen, (225, 232, 248), r, border_radius=3)
             screen.blit(t, (x, y))
             x += t.get_width() + 10
-        cols = [("Name", 36), ("Age", 215), ("Job", 260), ("Home", 610), ("Mood", 800), ("", 880)]
+        cols = [("Name", 36), ("Age", 200), ("Job", 238), ("Home", 528), ("Mood", 680), ("Faith", 740),
+                ("", 900)]
         y = 66
         for name, x in cols:
             screen.blit(self.f.render(name, True, (60, 60, 140)), (x, y))
@@ -895,15 +896,21 @@ class PeopleView:
             else:
                 job = {"student": "student", "retired": "retired", "unemployed": "between jobs"}.get(l.role, l.role)
             mood_col = (60, 150, 60) if p.mood > 0.15 else (200, 80, 60) if p.mood < -0.15 else DIM
+            from religion import FAITHS, devotion_word
+            if p.faith and not gone:
+                faith, faith_col = f"{p.faith} ({devotion_word(p.devotion)[:4]}.)", FAITHS[p.faith]["colour"]
+            else:
+                faith, faith_col = ("" if gone else "-"), DIM
             note = "moved away" if gone else ("away with the team" if hasattr(l.away, "game") else "away on the boat") if l.away is not None else ""
             if p.id in w.favourites:
                 draw_star(screen, 25, y + self.ROW / 2 - 2, 5)
             cells = [(f"{p.last_name}, {p.first_name}", 36, grey if gone else LINK),
-                     (str(p.age(w.now)), 215, grey if gone else TEXT),
-                     (job, 260, grey if gone else TEXT),
-                     ("" if gone else l.home.name, 610, TEXT),
-                     ("" if gone else p.mood_word, 800, mood_col),
-                     (note, 880, grey if gone else (60, 60, 140))]
+                     (str(p.age(w.now)), 200, grey if gone else TEXT),
+                     (job, 238, grey if gone else TEXT),
+                     ("" if gone else l.home.name, 528, TEXT),
+                     ("" if gone else p.mood_word, 680, mood_col),
+                     (faith, 740, faith_col),
+                     (note, 900, grey if gone else (60, 60, 140))]
             for text, x, c in cells:
                 screen.blit(self.f.render(text, True, c), (x, y))
             y += self.ROW

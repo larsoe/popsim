@@ -39,6 +39,7 @@ HEADLINES = {
     "debate": ["Sparks fly at the debate", "Debate night", "Face to face at the Town Hall"],
     "cuts": ["The mayor makes cuts", "Money runs out at the Town Hall"],
     "decisions": ["The new mayor gets to work", "First decisions at the Town Hall"],
+    "faith": ["A change of heart", "Finding faith", "A new path"],
     "national": ["Flags out for National Day", "A town in its Sunday best", "Hurrah for National Day!"],
     "festival": ["Harbour Festival rocks the square", "Festival fever", "Music all weekend"],
 }
@@ -180,6 +181,10 @@ class Newspaper:
                     stories.append((5, H("cuts"), text, ids))
                 elif "first decisions" in text:
                     stories.append((5.5, H("decisions"), text, ids))
+            elif kind == "faith":
+                add("Faith", text, ids)
+                if "converted" in text or "has joined" in text:
+                    stories.append((3, H("faith"), text, ids))
             elif kind == "election":
                 add("Politics", text, ids)
                 stories.append((12, text.split(" (")[0] + (" re-elected!" if "re-elected" in text
@@ -323,7 +328,7 @@ class Newspaper:
         if w.showing:
             add("What's on", "At the cinema: " + ", ".join(f.short_title for f in w.showing))
 
-        order = ["Politics", "Town talk", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
+        order = ["Politics", "Town talk", "Faith", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
                  "Homes and rent", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
                  "Visitors", "Weather", "What's on"]
         for title in order:

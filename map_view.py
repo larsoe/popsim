@@ -56,7 +56,7 @@ HOME_COL = (40, 110, 220)
 WORK_COL = (40, 160, 60)
 
 # Buttons in the bar: (label, action). None = a gap between groups.
-VERSION = "2026-12-14 l (300 people, Meadowbrook, baseball, campsite, festivals)"
+VERSION = "2026-12-14 m (favourites, inventory, politics, religion)"
 
 BUTTONS = [("Map", "map"), ("Network", "network"), ("Charts", "charts"), ("Businesses", "business"),
            ("Diary", "diary"), ("Paper", "paper"), ("People", "people"),
@@ -243,6 +243,19 @@ class Viewer:
                 for x, y in diamond:
                     pygame.draw.rect(surf, (255, 255, 255), (x - 1.5, y - 1.5, 3, 3))
                 pygame.draw.rect(surf, (90, 90, 90), r, 1, border_radius=8)
+            elif p.kind == "worship":
+                from religion import FAITHS
+                spec = next(s for s in FAITHS.values() if s["place"] == p.name)
+                pygame.draw.rect(surf, col, r, border_radius=3)
+                pygame.draw.rect(surf, (90, 90, 90), r, 1, border_radius=3)
+                if spec["weekday"] == 6:          # the chapel: a spire
+                    cx = r.centerx
+                    pygame.draw.polygon(surf, spec["colour"], [(cx - 5, r.top + 2), (cx, r.top - 10), (cx + 5, r.top + 2)])
+                    pygame.draw.line(surf, spec["colour"], (cx, r.top + 6), (cx, r.bottom - 5), 2)
+                    pygame.draw.line(surf, spec["colour"], (cx - 4, r.centery), (cx + 4, r.centery), 2)
+                else:                              # the hall: a lantern
+                    pygame.draw.circle(surf, spec["colour"], r.center, 6)
+                    pygame.draw.circle(surf, (255, 235, 160), r.center, 3)
             elif p.kind == "campsite":
                 pygame.draw.rect(surf, (190, 215, 160), r, border_radius=6)
                 pygame.draw.rect(surf, (140, 170, 110), r, 1, border_radius=6)
@@ -863,6 +876,21 @@ class Viewer:
                                + (" (unsold seats 30% off today)" if w.now.weekday_index == 4 else ""),
                                x, y, self.f_small, DIM)
                 y = self._people_list("Booked", people, x, y)
+        if p.kind == "worship":
+            from religion import FAITHS
+            from social import WEEKDAY_NAMES
+            rel = w.religion
+            f = rel.faith_of_place(p)
+            spec = FAITHS[f]
+            n = sum(1 for o in w.lives if o.person.faith == f)
+            devout = sum(1 for o in w.lives if o.person.faith == f and o.person.devotion > 0.7)
+            s, e = spec["service"]
+            y = self._text(f"The {f}: {n} believers ({devout} devout)", x, y, self.f_small, spec["colour"])
+            y = self._text(f"Service {WEEKDAY_NAMES[spec['weekday']]} {s // 6:02d}:{s % 6 * 10:02d}; "
+                           f"the fund: {rel.funds[f]:,.0f} kr".replace(",", " "), x, y, self.f_small, DIM)
+            name, season, day, where, *_ = spec["celebration"]
+            y = self._text(f"{name}: {season} {day}, at {where}", x, y, self.f_small, DIM)
+            y = self._people_list(spec["priest"] + "s", [(o, self._short_doing(o)) for o in rel.priests(f)], x, y)
         if p.kind == "townhall":
             pol = w.politics
             from politics import PARTIES, PROGRAMMES, ELECTION_DAY
@@ -883,12 +911,12 @@ class Viewer:
             doy = w.now.total_days % 112
             if e is not None and e.winner is None:
                 days = ELECTION_DAY - doy
-                y = self._text(f"Election {'today (08:00-20:00)' if days == 0 else f'in {days} days'}; "
-                               f"{len(e.voters)} have voted" if days == 0 else
-                               f"Election in {days} days. Poll: " + ", ".join(
-                                   f"{PARTIES[k]['short']} {v}%" for k, v in sorted(pol.poll().items(),
-                                                                                    key=lambda kv: -kv[1])),
-                               x, y, self.f_small, DIM)
+                line = (f"Election today (08:00-20:00): {len(e.voters)} have voted" if days == 0 else
+                        f"Election in {days} days. Poll: " + ", ".join(
+                            f"{PARTIES[k]['short']} {v}%" for k, v in sorted(pol.poll().items(),
+                                                                             key=lambda kv: -kv[1])))
+                for ln in wrap(line, self.f_small, PANEL_W - 30):
+                    y = self._text(ln, x, y, self.f_small, DIM)
                 for party, pid in sorted(e.candidates.items()):
                     c = w.everyone.get(pid)
                     if c is not None:
@@ -1093,6 +1121,13 @@ class Viewer:
                 care = "keen on politics" if p.politics > 0.6 else "not very political" if p.politics < 0.25 else ""
                 txt, col = f"Leans towards {fav}" + (f" ({care})" if care else ""), DIM
             y = self._text(txt, x, y, self.f_small, col)
+        from religion import FAITHS, devotion_word
+        if p.faith:
+            what = (f"{FAITHS[p.faith]['priest']} of the {p.faith}" if w.religion.is_priest(l)
+                    else f"Faith: {p.faith} ({devotion_word(p.devotion)})")
+            y = self._text(what, x, y, self.f_small, FAITHS[p.faith]["colour"])
+        elif l.role != "visitor":
+            y = self._text("Not religious", x, y, self.f_small, DIM)
         if w.baseball.plays(l):
             y = self._text(f"Plays baseball for the {w.baseball.TEAM} "
                            f"(skill {p.skill.get(w.baseball.activity.id, 0):.1f})", x, y, self.f_small, (40, 90, 160))
