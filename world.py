@@ -1351,6 +1351,7 @@ class World:
             price = PRICE[kind] // 2
             if w is not None and guess > 0.3 and p.money > price + 1000 and rng.random() < 0.5:
                 p.owned.add(w.id)
+                p.got[w.id] = (self.now.total_days, f"at the {ev.name}")
                 p.money -= price
                 if w.id not in p.wishlist:
                     p.wishlist.append(w.id)
@@ -1441,6 +1442,8 @@ class World:
                 if w.id not in p.wishlist:
                     p.wishlist.append(w.id)
                 p.money -= PRICE["activity"]
+                p.owned.add(w.id)
+                p.got[w.id] = (self.now.total_days, f"at {b.place.name}")
                 self.log("shop", f"{p.name} got gear for {w.title.lower()} at {b.place.name}", [p.id])
             return
         if wish and rng.random() < 0.7:
@@ -1457,6 +1460,7 @@ class World:
         if bought:
             p.money -= PRICE[kind]
             p.owned.add(bought.id)
+            p.got[bought.id] = (self.now.total_days, f"at {b.place.name}")
             self.stats["purchases"] += 1
             self.log("shop", f"{p.name} bought {name_of(bought)} at {b.place.name}", [p.id])
 

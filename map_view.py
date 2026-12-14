@@ -42,7 +42,7 @@ import random
 import pygame
 
 from world import World
-from views import NetworkView, ChartsView, DiaryView, BusinessView, NewspaperView, PeopleView, \
+from views import NetworkView, ChartsView, DiaryView, BusinessView, NewspaperView, PeopleView, InventoryView, \
     linkify, draw_links, LINK
 import persistence
 import views
@@ -122,6 +122,7 @@ class Viewer:
         self.rows = []               # clickable name rows in the panel: (Rect, Life)
         self.links = []              # clickable names in text: (Rect, ("person", Life) | ("place", Place))
         self.fav_rect = None         # the star next to the selected person's name
+        self.inv_rect = None         # the "Owns ..." line in the person panel
         self.bus_screen = {}         # bus id -> drawn position (for clicking)
         self.show_talk = False
         self.show_routes = False     # R: show the bus routes on the roads
@@ -139,7 +140,8 @@ class Viewer:
                       "diary": DiaryView(self.world, fonts),
                       "business": BusinessView(self.world, fonts),
                       "paper": NewspaperView(self.world, fonts),
-                      "people": PeopleView(self.world, fonts)}
+                      "people": PeopleView(self.world, fonts),
+                      "inventory": InventoryView(self.world, fonts)}
 
     def set_world(self, world):
         self.world = world
@@ -368,6 +370,7 @@ class Viewer:
             self.sel = None
         self.links = []
         self.fav_rect = None
+        self.inv_rect = None
         views.FAVS = w.favourites
         if self.mode != "map":
             diary = self.views["diary"]
@@ -556,10 +559,10 @@ class Viewer:
     def action(self, name):
         """Buttons and keys both end up here."""
         w = self.world
-        if name in ("map", "network", "charts", "diary", "business", "paper", "people"):
+        if name in ("map", "network", "charts", "diary", "business", "paper", "people", "inventory"):
             if name == "network" and self.mode != "network":
                 self.views["network"].opened()
-            self.mode = name
+            self.mode = "map" if name == "inventory" and self.mode == "inventory" else name
         elif name == "pause":
             self.paused = not self.paused
         elif name in ("faster", "slower"):
@@ -1013,6 +1016,22 @@ class Viewer:
         if l.job and not l.job.owner:
             money += f" · at work: {'well liked' if l.standing > 0.7 else 'on thin ice' if l.standing < 0.4 else 'ok'}"
         y = self._text(money.replace(",", " "), x, y, self.f_small, (180, 60, 50) if debt else DIM)
+        # What they own (click: the inventory page)
+        names = {"book": ("book", "books"), "film": ("film", "films"), "song": ("record", "records"),
+                 "game": ("board game", "board games")}
+        counts = {}
+        for wid in p.owned:
+            k = wid.split(":")[0]
+            counts[k] = counts.get(k, 0) + 1
+        bits = [f"{counts[k]} {names[k][0] if counts[k] == 1 else names[k][1]}" for k in names if counts.get(k)]
+        gear = sorted(w.catalog.works[wid].title.lower() for wid in p.owned if wid.startswith("activity:"))
+        if gear:
+            bits.append("gear for " + (", ".join(gear[:3]) + (f" and {len(gear) - 3} more" if len(gear) > 3 else "")))
+        own = "Owns " + (", ".join(bits) if bits else "nothing much") + "  (I: see all)"
+        top = y
+        for ln in wrap(own, self.f_small, PANEL_W - 30):
+            y = self._text(ln, x, y, self.f_small, LINK)
+        self.inv_rect = pygame.Rect(x, top, PANEL_W - 30, y - top)
         quals = ", ".join(q for q in ("high school", "college", "driver licence") if q in l.quals) or "none"
         study = f"Qualifications: {quals}"
         if l.role == "student":
@@ -1135,6 +1154,9 @@ class Viewer:
     def click(self, pos):
         if self.fav_rect is not None and self.fav_rect.collidepoint(pos) and self.selected is not None:
             self.toggle_favourite()
+            return
+        if self.inv_rect is not None and self.inv_rect.collidepoint(pos) and self.selected is not None:
+            self.action("inventory")
             return
         if pos[1] >= MAP_H and pos[0] < MAP_W:
             for r, _label, action in self._button_rects():
@@ -1276,7 +1298,7 @@ def main():
                             pygame.K_KP_MINUS: "slower", pygame.K_n: "skip",
                             pygame.K_m: "map", pygame.K_g: "network", pygame.K_c: "charts",
                             pygame.K_d: "diary", pygame.K_b: "business",
-                            pygame.K_w: "paper", pygame.K_p: "people",
+                            pygame.K_w: "paper", pygame.K_p: "people", pygame.K_i: "inventory",
                             pygame.K_s: "save", pygame.K_l: "load"}
                     if ev.key in keys:
                         viewer.action(keys[ev.key])

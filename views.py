@@ -925,3 +925,95 @@ class PeopleView:
             if r.collidepoint(pos):
                 return l
         return None
+
+
+# ---- What someone owns ---------------------------------------------------------------
+
+class InventoryView:
+    """Everything the selected person owns, by kind, with what they thought
+    of it. Opened with I (or by clicking the line in the person panel)."""
+
+    KINDS = [("book", "Books"), ("film", "Films"), ("song", "Records"), ("game", "Board games"),
+             ("activity", "Gear")]
+
+    def __init__(self, world, fonts):
+        self.world = world
+        self.f_small, self.f, self.f_mid = fonts
+
+    @staticmethod
+    def verdict(p, wid):
+        o = p.opinions.get(wid)
+        if o is None:
+            return "not yet", (150, 150, 155)
+        if o > 0.5:
+            return "loved it", (40, 140, 60)
+        if o > 0.15:
+            return "liked it", (90, 150, 90)
+        if o > -0.3:
+            return "so-so", (150, 140, 90)
+        return "didn't like it", (190, 80, 60)
+
+    def draw(self, screen, selected):
+        w = self.world
+        screen.fill(BG, (0, 0, MAP_W, MAP_H))
+        if selected is None:
+            screen.blit(self.f_mid.render("Inventory", True, TEXT), (20, 12))
+            screen.blit(self.f.render("Select someone (click them on the map, or in the People page) to see "
+                                      "what they own.", True, DIM), (20, 50))
+            return
+        p = selected.person
+        cat = w.catalog
+        title = f"What {p.name} owns"
+        screen.blit(self.f_mid.render(title, True, TEXT), (20, 12))
+        debt = w.economy.person_debt(p)
+        money = (f"{p.money:,.0f} kr in the pocket · {p.savings:,.0f} kr saved"
+                 + (f" · owes the bank {debt:,.0f} kr" if debt else "")
+                 + f" · lives at {selected.home.name}").replace(",", " ")
+        screen.blit(self.f.render(money, True, DIM), (20, 40))
+        today = w.now.total_days
+        cols = [(k, label, sorted((wid for wid in p.owned if wid.split(":")[0] == k),
+                                  key=lambda wid: (-(p.opinions.get(wid, -2)), cat.works[wid].title)))
+                for k, label in self.KINDS]
+        cols = [c for c in cols if c[2]]
+        if not cols:
+            screen.blit(self.f.render("Nothing yet.", True, DIM), (20, 80))
+            return
+        col_w = (MAP_W - 40) // max(3, len(cols))
+        lh = self.f_small.get_linesize()
+        for n, (kind, label, items) in enumerate(cols):
+            x, y = 20 + n * col_w, 74
+            screen.blit(self.f_mid.render(f"{label} ({len(items)})", True, (120, 40, 40)), (x, y))
+            y += 26
+            room = (MAP_H - 40 - y) // (2 * lh + 2)
+            for wid in items[:room]:
+                work = cat.works[wid]
+                star = wid in p.favourites
+                name = work.title if kind != "song" else work.short_title
+                maxw = col_w - 24
+                while self.f_small.size(name)[0] > maxw and len(name) > 4:
+                    name = name[:-2]
+                if name != (work.title if kind != "song" else work.short_title):
+                    name = name.rstrip() + "…"
+                if star:
+                    draw_star(screen, x + 5, y + lh / 2, 5)
+                screen.blit(self.f_small.render(name, True, TEXT), (x + 12, y))
+                y += lh
+                v, col = self.verdict(p, wid)
+                extra = []
+                if kind in ("game", "activity") and wid in p.skill:
+                    extra.append(f"{p.skill_word(p.skill[wid])} ({p.skill[wid]:.1f})")
+                if wid in p.got:
+                    day, how = p.got[wid]
+                    ago = today - day
+                    extra.append(("new, " if ago <= 7 else "") + f"got {how}" +
+                                 (f" {ago} days ago" if ago else " today"))
+                info = v + ("  ·  " + "  ·  ".join(extra) if extra else "")
+                while self.f_small.size(info)[0] > maxw and len(info) > 4:
+                    info = info[:-2]
+                screen.blit(self.f_small.render(info, True, col), (x + 12, y))
+                y += lh + 2
+            if len(items) > room:
+                screen.blit(self.f_small.render(f"... and {len(items) - room} more", True, DIM), (x + 12, y))
+        draw_star(screen, 25, MAP_H - 12, 5)
+        screen.blit(self.f_small.render("= one of their favourites · press I (or Map) to go back", True, DIM),
+                    (34, MAP_H - 18))

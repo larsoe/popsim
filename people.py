@@ -112,7 +112,8 @@ class Person:
     core: dict = field(default_factory=dict)           # topic -> -1..1 (lasting taste)
     opinions: dict = field(default_factory=dict)       # work id -> -1..1 (what they remember)
     favourites: list = field(default_factory=list)     # work ids
-    owned: set = field(default_factory=set)            # work ids
+    owned: set = field(default_factory=set)            # work ids (activities: their gear)
+    got: dict = field(default_factory=dict)            # work id -> (day, how) for things got in town
     skill: dict = field(default_factory=dict)          # work id -> 0..10 (games, activities)
     practice_count: dict = field(default_factory=dict) # work id -> times done
     exposure: Counter = field(default_factory=Counter) # topic -> number of experiences
@@ -560,6 +561,8 @@ class PersonFactory:
                     p.practice_count[w.id] = times
                     talent = rng.uniform(0.6, 1.3)
                     p.skill[w.id] = 10 * (1 - (1 - Person.LEARNING_RATE * talent) ** times)
+                    if w.kind == "activity" and times >= 4:
+                        p.owned.add(w.id)              # (they have the gear)
 
             # 8. Their collection
             if KINDS[kind][4]:
