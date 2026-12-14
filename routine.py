@@ -60,6 +60,11 @@ JOB_TYPES = {
     "worship":     ("priest",             [(8, 16)],           "every"),   # (see make_job)
     "restaurant":  ("waiter",             [(11, 17), (17, 23)], "rota7"),  # (and cooks: see make_job)
     "garden":      ("garden centre assistant", [(9, 18)],      "rota7"),
+    "petshop":     ("pet shop assistant", [(9, 18)],           "rota6"),
+    "vet":         ("vet",                [(8, 17)],           "weekdays"),
+    "gym":         ("fitness instructor", [(6, 14), (14, 22)], "rota7"),
+    "community":   ("caretaker",          [(14, 22)],          "rota7"),
+    "photoshop":   ("photo shop assistant", [(9, 18)],         "rota6"),
 }
 # Bus drivers: early and late shifts, and every fifth a rush-hour driver
 # with a split shift (morning and afternoon rush)
@@ -194,6 +199,8 @@ class Life:
     food: int = 0             # their share of the household's fridge (portions)
     packed: int = 0           # a packed lunch or dinner they are carrying
     owed: dict = field(default_factory=dict)        # place id -> [kr, job title, Place]: wages to be paid
+    pet_love: float = 0.0     # how much they like animals (pets.py)
+    pet_food: float = 0.0     # days of pet food at home
     plants: dict = field(default_factory=dict)      # kind -> [health 0..1] (garden.py)
     green: float = 0.0        # how much they love plants
     watered: int = 0          # day they last watered their plants
@@ -390,6 +397,14 @@ ATT_FACTOR = {"fan": 1.0, "casual": 0.4, "indifferent": 0.03, "dislike": 0.0}
 SHOP_KIND = {"bookshop": "book", "record_shop": "song", "game_shop": "game", "sports_shop": "activity"}
 
 
+def world_pets(life):
+    """The town's pets (set by the World; None before it exists)."""
+    return PETS[0]
+
+
+PETS = [None]
+
+
 class Planner:
     def __init__(self, town, catalog, rng):
         self.town = town
@@ -432,6 +447,10 @@ class Planner:
                 if act is not None:
                     data["activity"] = act.id
                 cands.append((2, Block(club.start, club.end, club.kind, club.place, club.name, data=data)))
+            for s, e, park in world.pets.walks(life, date):
+                dogs = world.pets.dogs(life)
+                cands.append((1.6, Block(s, e, "dogwalk", park, f"Walking {dogs[0].name} in {park.name}"
+                                         if dogs else f"Walking the dog in {park.name}")))
             svc = world.religion.service_today(life, date)
             if svc is not None:
                 cands.append((1.8, Block(svc[0], svc[1], "service", svc[2], svc[3])))
@@ -698,6 +717,19 @@ class Planner:
         dur = rng.randint(6, 9)
         if "cafe" not in used and hour < 20 and fits(cafe, dur):
             opts.append((0.4 + 1.2 * p.extraversion, "cafe", cafe, dur, {}, f"Coffee at {cafe.name}"))
+
+        # The pet shop (pet food running low; goldfish for animal lovers) and the vet (an ill pet)
+        pets = world_pets(life)
+        ps = town.by_kind["petshop"][0] if town.by_kind.get("petshop") else None
+        if ps is not None and pets is not None and "petshop" not in used and fits(ps, 3):
+            if pets.needs_shop(life):
+                opts.append((6.0, "petshop", ps, 3, {}, f"Pet food at {ps.name}"))
+            elif pets.wants_goldfish(life) or pets.of(life):
+                opts.append((0.08 + 0.15 * life.pet_love, "petshop", ps, 3, {}, f"At {ps.name}"))
+        vet = town.by_kind["vet"][0] if town.by_kind.get("vet") else None
+        if vet is not None and pets is not None and "vet" not in used and pets.needs_vet(life) and fits(vet, 4):
+            ill = next(pt for pt in pets.of(life) if pt.ill_since is not None)
+            opts.append((8.0, "vet", vet, 4, {}, f"Taking {ill.name} to the vet"))
 
         # The garden centre (plant lovers, and more in spring)
         gc = town.by_kind["garden"][0] if town.by_kind.get("garden") else None

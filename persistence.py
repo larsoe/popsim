@@ -116,7 +116,9 @@ def load(path="population.db"):
     if not hasattr(world, "food") or not hasattr(world, "garden"):
         raise ValueError(f"{path} holds a town saved before meals and the garden centre; start a new town instead")
     import people
+    import routine
     people.CLOCK["now"] = world.now
+    routine.PETS[0] = getattr(world, "pets", None)
     if not hasattr(world, "favourites"):                # (saved before favourites)
         world.favourites = set()
     world._special_days(world.now.start_of_day())      # (holidays and extra buses this week)

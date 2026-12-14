@@ -39,6 +39,7 @@ HEADLINES = {
     "debate": ["Sparks fly at the debate", "Debate night", "Face to face at the Town Hall"],
     "cuts": ["The mayor makes cuts", "Money runs out at the Town Hall"],
     "decisions": ["The new mayor gets to work", "First decisions at the Town Hall"],
+    "litter": ["New arrivals!", "Puppy love", "A litter in town"],
     "faith": ["A change of heart", "Finding faith", "A new path"],
     "national": ["Flags out for National Day", "A town in its Sunday best", "Hurrah for National Day!"],
     "festival": ["Harbour Festival rocks the square", "Festival fever", "Music all weekend"],
@@ -181,6 +182,14 @@ class Newspaper:
                     stories.append((5, H("cuts"), text, ids))
                 elif "first decisions" in text:
                     stories.append((5.5, H("decisions"), text, ids))
+            elif kind == "pets":
+                if "had" in text and ("puppies" in text or "kittens" in text):
+                    add("Pets", text, ids)
+                    stories.append((2.6, H("litter"), text, ids))
+                elif "died" in text or "new home" in text or "give" in text:
+                    add("Pets", text, ids)
+                elif "new" in text:
+                    counts["new pets"] += 1
             elif kind == "garden":
                 if "died" in text or "harvested" in text:
                     counts["garden " + ("died" if "died" in text else "harvest")] += 1
@@ -215,6 +224,8 @@ class Newspaper:
             garden.append(f"{counts['garden died']} homes lost plants for want of water")
         if garden:
             add("Gardens", "This week: " + "; ".join(garden) + ".")
+        if counts["new pets"]:
+            add("Pets", f"{counts['new pets']} new pets found homes in town this week.")
         # Sports: the league table and the next game
         bb = w.baseball
         if bb.games and any(g.played for g in bb.games):
@@ -343,7 +354,7 @@ class Newspaper:
             add("What's on", "At the cinema: " + ", ".join(f.short_title for f in w.showing))
 
         order = ["Politics", "Town talk", "Faith", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
-                 "Homes and rent", "Gardens", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
+                 "Homes and rent", "Gardens", "Pets", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
                  "Visitors", "Weather", "What's on"]
         for title in order:
             items = sec.get(title)

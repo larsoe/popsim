@@ -24,6 +24,8 @@ WAGE = {   # kr per shift; jobs that need a qualification pay more (see educatio
     "property manager": 1300, "receptionist": 1050, "groundskeeper": 1050, "campsite warden": 1000,
     "mayor": 2600, "town helper": 950, "park keeper": 1000, "Tidewarden": 1200, "Lanternkeeper": 1200,
     "waiter": 950, "cook": 1150, "garden centre assistant": 1000,
+    "pet shop assistant": 950, "vet": 1800, "fitness instructor": 1100, "caretaker": 950,
+    "photo shop assistant": 950,
     "boat crew": 3900,          # the whole weekend (Friday to Sunday)
 }
 DAILY_INCOME = {"student": 550, "retired": 800, "unemployed": 600}   # kr per day

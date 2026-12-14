@@ -108,8 +108,12 @@ def guide(w):
                     f"year. People can borrow (up to {kr(PERSON_LOAN['worker'])} for workers) at "
                     f"{100 * PERSON_LOAN_RATE:.0f}%, paid back over {LOAN_DAYS} days; businesses at "
                     f"{100 * BUSINESS_LOAN_RATE:.0f}%. Ask for a loan in person at the bank.", []),
-        ("Taxes", f"Income tax ({100 * pol.tax_rate():.0f}% now) is taken from each day's wages; "
-                  f"businesses pay a tax on their sales. The rates depend on the mayor's party.", []),
+        ("Pay day", "Wages are paid every Friday at 16:00, for the shifts worked that week. Someone who "
+                    "leaves a job is paid what they are owed the same night.", []),
+        ("Taxes", f"Income tax ({100 * pol.tax_rate():.0f}% of wages now) and business tax (on sales) build "
+                  f"up every day and are collected every 4 weeks, on the 1st of each season (next in "
+                  f"{pol.next_tax_day()} days). Whoever can't pay from their pocket pays from savings; if "
+                  f"that isn't enough, the bank lends them the rest. The rates depend on the mayor's party.", []),
     ]))
 
     # ---- Homes ----
@@ -268,6 +272,27 @@ def guide(w):
                    "away on the boat, or just forgotten - they wilt and die. Gardening keeps them "
                    "thriving. Vegetable beds give a harvest every week in summer and autumn, straight "
                    "into the fridge. Outdoor plants are cleared away when winter comes.", []),
+    ]))
+
+    # ---- Pets ----
+    from pets import FOOD, GOLDFISH, BOWL, VET
+    pets = w.pets.pets
+    n = {k: sum(1 for pt in pets if pt.kind == k) for k in FOOD}
+    shop = town.by_kind["petshop"][0]
+    vet = town.by_kind["vet"][0]
+    out.append(("Pets", [
+        (None, f"The town has {n['dog']} dogs, {n['cat']} cats and {n['goldfish']} goldfish.", []),
+        ("Getting one", f"Puppies and kittens come from litters: owners give them to friends who want a "
+                        f"pet. Goldfish come from {shop.name} ({kr(GOLDFISH)}, and {kr(BOWL)} for a bowl).", []),
+        ("Looking after them", f"Pet food from {shop.name} (a dog eats about {kr(FOOD['dog'] * 7)} a week, "
+                               f"a cat {kr(FOOD['cat'] * 7)}). Ill pets go to {vet.name} on weekdays "
+                               f"({kr(VET[0])}-{kr(VET[1])}). A pet left hungry or ill gets weaker; badly "
+                               f"neglected pets are given to someone else.", []),
+        ("House rules", "No dogs in the flats (Fjordby Housing's rule): a dog owner who moves into a flat "
+                        "must find the dog a new home. Cats and goldfish are fine anywhere.", []),
+        ("Dogs", "Dogs are walked twice a day in the owner's park. Dog owners who meet there get to know "
+                 "each other.", []),
+        ("Away?", "When the whole household is away, a friend in town feeds the pets.", []),
     ]))
 
     # ---- The newspaper ----

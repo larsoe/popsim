@@ -106,6 +106,11 @@ OPENING = {
     "worship":     (7, 22, ALL_WEEK),
     "restaurant":  (11, 23, ALL_WEEK),
     "garden":      (9, 18, ALL_WEEK),
+    "petshop":     (9, 18, MON_SAT),
+    "vet":         (8, 17, MON_FRI),
+    "gym":         (6, 22, ALL_WEEK),
+    "community":   (9, 22, ALL_WEEK),
+    "photoshop":   (9, 18, MON_SAT),
     "campsite":    (0, 24, ALL_WEEK),
 }
 
@@ -144,6 +149,11 @@ PLACE_INFO = {
     "worship":     ("House of worship", (225, 215, 190)),
     "restaurant":  ("Restaurant",       (230, 140, 110)),
     "garden":      ("Garden centre",    (130, 190, 110)),
+    "petshop":     ("Pet shop",         (210, 170, 120)),
+    "vet":         ("Vet",              (170, 210, 220)),
+    "gym":         ("Fitness centre",   (240, 120, 80)),
+    "community":   ("Community centre", (200, 180, 230)),
+    "photoshop":   ("Photo shop",       (150, 150, 170)),
     "campsite":    ("Campsite",         (150, 170, 100)),
     "nature":      ("Nature",           (110, 170, 110)),
 }
@@ -304,6 +314,11 @@ PLACES = [
     ("Market Square", "Bella Piazza", "restaurant", -85, 60, 5, "", (28, 20)),
     ("Central Station", "Station Diner", "restaurant", 75, 40, 5, "", (28, 18)),
     ("Old Mill", "Millbrook Garden Centre", "garden", 75, 75, 3, "", (42, 26)),
+    ("Lakeside", "Paws & Fins", "petshop", -70, 70, 2, "", None),
+    ("South Park", "Fjord Vet Clinic", "vet", -120, -40, 3, "", (30, 20)),
+    ("Central Station", "Fjord Fitness", "gym", -100, -60, 5, "", (36, 24)),
+    ("Market Square", "Community Centre", "community", 70, -60, 1, "", (38, 24)),
+    ("Market Square", "Snapshot Photo", "photoshop", -40, -95, 2, "", None),
     ("Forest Edge", "Lantern Hall", "worship", 60, 70, 2, "", (30, 22)),
     # Market Square: shops and town life
     ("Market Square", "Market Lofts", "home", 5, -100, 8, "", (32, 20)),

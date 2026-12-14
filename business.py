@@ -47,6 +47,10 @@ RETAIL = {
     "cafe":        (0.32, 220, {"grocery": 0.4}),
     "restaurant":  (0.35, 380, {"grocery": 0.3, "harbour": 0.2}),
     "garden":      (0.55, 300, {}),
+    "petshop":     (0.55, 260, {}),
+    "vet":         (0.25, 400, {}),
+    "gym":         (0.15, 600, {}),
+    "photoshop":   (0.60, 250, {}),
     "bar":         (0.35, 280, {"grocery": 0.25}),
     "bookshop":    (0.60, 260, {}),
     "record_shop": (0.60, 240, {}),
@@ -60,7 +64,7 @@ PRODUCERS = {
     "harbour": (1.55, 0.25, 900),
     "office":  (1.45, 0.05, 1100),
 }
-PUBLIC = {"townhall", "university", "clinic", "school", "library", "depot", "stadium", "worship"}
+PUBLIC = {"townhall", "university", "clinic", "school", "library", "depot", "stadium", "worship", "community"}
 
 # Walk-in trade by season
 SEASON = {

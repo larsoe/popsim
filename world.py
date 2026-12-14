@@ -66,6 +66,8 @@ from politics import Politics
 from religion import Religion
 from food import Food
 from garden import Garden
+from pets import Pets
+import routine as routine_mod
 
 # News that goes into the diary of a business it mentions (chit-chat and
 # invitations don't: the diary would be all talk)
@@ -176,6 +178,8 @@ class World:
         self.baseball = Baseball(self)
         self.food = Food(self)
         self.garden = Garden(self)
+        self.pets = Pets(self)
+        routine_mod.PETS[0] = self.pets
         self.religion = Religion(self)
         self.politics = Politics(self)
         self._new_day()
@@ -334,10 +338,11 @@ class World:
             # (food is bought and eaten for real: see food.py)
             # Loneliness: no good company for three days drags the mood down
             if self.tick - l.last_social > 3 * TICKS_PER_DAY:
-                p.change_mood(-0.04 * (0.5 + p.extraversion))
+                p.change_mood(-0.04 * (0.5 + p.extraversion) * self.pets.comfort(l))
             l.talks_today = 0
         self.food.daily(date)
         self.garden.daily(date)
+        self.pets.daily(date)
         for l in self.lives:                      # wages for jobs they have left
             if l.owed:
                 self.economy.pay_wages(l, only_left=True)
@@ -1318,6 +1323,17 @@ class World:
         if b.kind == "garden":
             self.garden.shop(l, b.place)
             return
+        if b.kind == "petshop":
+            self.pets.at_pet_shop(l, b.place)
+            return
+        if b.kind == "vet":
+            self.pets.at_vet(l, b.place)
+            return
+        if b.kind == "dogwalk":
+            p.change_mood(0.02)
+            p.energy = min(1.0, p.energy + 0.02)
+            l.last_social = max(l.last_social, self.tick - TICKS_PER_DAY)
+            return
         if b.kind == "hobby":
             act = cat.works[b.data["activity"]]
             if act.title == "Gardening" and b.place is l.home:
@@ -1675,6 +1691,7 @@ class World:
         self.education.share_news(a, b)
         self.politics.talk(a, b)
         self.religion.talk(a, b)
+        self.pets.talk(a, b)
 
     # ---- describing a person (for the viewer) ----
 
@@ -1717,4 +1734,5 @@ class World:
                 "party": "social", "club_quiz": "social", "club_books": "social",
                 "event": "social", "bank": "shopping", "boat": "travel",
                 "team_bus": "travel", "vote": "social", "service": "social",
-                "restaurant": "social", "dinner": "social", "garden": "shopping"}.get(k, "home")
+                "restaurant": "social", "dinner": "social", "garden": "shopping",
+                "petshop": "shopping", "vet": "shopping", "dogwalk": "outdoor"}.get(k, "home")

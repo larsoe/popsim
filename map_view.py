@@ -424,6 +424,8 @@ class Viewer:
             pygame.draw.circle(scr, COLOURS[cat], pos, r)
             if l.person.id in favs:
                 pygame.draw.circle(scr, views.GOLD, pos, r + 3, 2)
+            if l.activity is not None and l.activity.kind == "dogwalk" and l.loc is l.activity.place:
+                pygame.draw.circle(scr, (140, 90, 40), (pos[0] + 6, pos[1] + 3), 2)
             if cat == "travel":
                 pygame.draw.circle(scr, (60, 60, 60), pos, r, 1)
         # Conversations
@@ -1117,6 +1119,10 @@ class Viewer:
         else:
             food = f"Hunger: {hw}"
         y = self._text(food, x, y, self.f_small, (190, 80, 60) if hunger > 0.75 else DIM)
+        pets = w.pets.describe(l)
+        if pets:
+            for ln in wrap(pets, self.f_small, PANEL_W - 30):
+                y = self._text(ln, x, y, self.f_small, (140, 90, 40))
         plants = w.garden.describe(l)
         if plants:
             for ln in wrap(plants, self.f_small, PANEL_W - 30):

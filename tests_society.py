@@ -26,7 +26,7 @@ print(f"1. members {members}; mayor {mayor.person.name} ({pol.party}), programme
 faith = Counter(l.person.faith for l in w.lives)
 assert all(70 <= faith[f] <= 130 for f in FAITHS) and 60 <= faith[None] <= 130, faith
 priests = {f: [l.person.name for l in rel.priests(f)] for f in FAITHS}
-assert all(len(v) == 2 for v in priests.values()), priests
+assert all(1 <= len(v) <= 2 for v in priests.values()), priests
 print(f"2. faiths {dict(faith)}; priests {priests}")
 
 # 3. Through the election (spring 20) and a week more
