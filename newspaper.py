@@ -31,6 +31,12 @@ HEADLINES = {
     "farewell": ["A farewell", "Leaving town", "Goodbye, and good luck"],
     "hard_times": ["Hard times", "Rent troubles", "A difficult move"],
     "boat": ["All aboard!", "Anchors aweigh", "Weekend at sea", "Off to sea"],
+    "win": ["Gulls fly high", "Victory for the Gulls", "Gulls win again"],
+    "loss": ["Gulls grounded", "A tough day for the Gulls", "Defeat for the Gulls"],
+    "final_win": ["CHAMPIONS!", "The Gulls win the league!"],
+    "final_loss": ["So close: Gulls lose the final", "Heartbreak in the final"],
+    "national": ["Flags out for National Day", "A town in its Sunday best", "Hurrah for National Day!"],
+    "festival": ["Harbour Festival rocks the square", "Festival fever", "Music all weekend"],
 }
 
 
@@ -69,6 +75,7 @@ class Newspaper:
         def add(title, text, ids=()):
             sec.setdefault(title, []).append((text, list(ids)))
 
+        today = date.total_days
         pick = random.Random(f"{w.seed}-paper-{issue.number}")
 
         def H(kind):
@@ -152,15 +159,53 @@ class Newspaper:
                 who = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
                 holiday.append((f"On holiday, {who}: {text.replace('Holiday: ', '')}", ids))
             elif kind == "visitors":
-                if "checked out" in text:
+                if "checked out" in text or "packed up the tent" in text:
                     counts["guests"] += 1
             elif kind == "events":
-                if "cancelled" in text:
+                if "cancelled" in text or text.startswith("No ") or "organising" in text:
                     add("What's on", text, ids)
+                elif "turned away" in text:
+                    add("What's on", text, ids)
+            elif kind == "baseball":
+                add("Sports", text, ids)
+                if "final" in text and ("won" in text or "lost" in text):
+                    stories.append((9, H("final_win") if "won the final" in text else H("final_loss"), text, ids))
+                elif "beat" in text:
+                    stories.append((3.2, H("win"), text, ids))
+                elif "lost" in text:
+                    stories.append((2.8, H("loss"), text, ids))
             elif kind == "buses":
                 if "Too few" in text:
                     counts["thin days"] += 1
 
+        # Sports: the league table and the next game
+        bb = w.baseball
+        if bb.games and any(g.played for g in bb.games):
+            table = bb.table()
+            pos = next(i for i, r in enumerate(table) if r[0] == bb.TEAM) + 1
+            rows = "; ".join(f"{i}. {t} {won}-{lost}" for i, (t, won, lost) in enumerate(table, 1))
+            add("Sports", f"League table: {rows}.")
+            nxt = bb.next_game()
+            if nxt is not None:
+                vs = nxt.away if nxt.home == bb.TEAM else nxt.home
+                where = "at home" if nxt.home == bb.TEAM else f"away in {vs.split()[0]}"
+                wd = WEEKDAY_NAMES[(nxt.day % DAYS_PER_SEASON) % 7]
+                add("Sports", f"Next: the {bb.TEAM} play the {vs} {where} on {wd}"
+                              + (" (14:00, 80 kr)" if nxt.home == bb.TEAM else "") + ".")
+        # Big days of the week
+        for ev in w.social.events:
+            if today - 7 <= ev.day < today and not ev.cancelled and ev.kind in ("national", "festival_town"):
+                kind = "national" if ev.kind == "national" else "festival"
+                if kind == "festival" and not ev.name.endswith("(day 3)"):
+                    continue
+                if kind == "national":
+                    text = f"{len(ev.attendees)} people celebrated National Day on Town Square"
+                else:
+                    days = [e for e in w.social.events if e.kind == "festival_town" and today - 7 <= e.day < today]
+                    text = (f"The Harbour Festival drew {sum(len(e.attendees) for e in days)} visits over "
+                            f"three days" + (f"; {sum(e.turned_away for e in days)} were turned away "
+                                             f"when the square was full" if any(e.turned_away for e in days) else ""))
+                stories.append((8.5, H(kind), text, []))
         # The front page: the biggest story of the week
         stories.sort(key=lambda s: -s[0])
         if stories:
@@ -230,16 +275,17 @@ class Newspaper:
             add("Birthdays", f"Happy birthday to {names}{more}!", [i for *_, ids in birthdays for i in ids])
         # The hotel
         if counts["guests"]:
-            hotel = w.visitors.hotel.name
-            add("Hotel", f"{counts['guests']} guests checked out of {hotel} this week; "
-                         f"{len(w.visitors.guests())} staying now.")
+            hotel = w.visitors.hotel
+            camp = w.visitors.campsite
+            add("Visitors", f"{counts['guests']} visitors went home this week. Staying now: "
+                         f"{len(w.visitors.guests(hotel))} at {hotel.name}, "
+                         f"{len(w.visitors.guests(camp))} at {camp.name}.")
         # Weather and what's on
         days = w.history[-7:]
         if days:
             kinds = Counter(d["weather"] for d in days if d.get("weather"))
             add("Weather", "Last week: " + ", ".join(f"{k} {n} day{'s' if n > 1 else ''}"
                                                        for k, n in kinds.most_common()) + ".")
-        today = date.total_days
         upcoming = sorted((ev for ev in w.social.events if today <= ev.day < today + 7 and not ev.cancelled),
                           key=lambda ev: (ev.day, ev.start))
         for ev in upcoming[:5]:
@@ -248,9 +294,9 @@ class Newspaper:
         if w.showing:
             add("What's on", "At the cinema: " + ", ".join(f.short_title for f in w.showing))
 
-        order = ["Town talk", "Goals reached", "Business", "Jobs", "Comings and goings", "Homes and rent",
-                 "Courses and degrees", "The weekend boat", "Buses", "Birthdays", "Hotel", "Weather",
-                 "What's on"]
+        order = ["Town talk", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
+                 "Homes and rent", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
+                 "Visitors", "Weather", "What's on"]
         for title in order:
             items = sec.get(title)
             if not items:

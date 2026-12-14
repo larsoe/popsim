@@ -22,7 +22,7 @@ assert all(any(p.kind == "home" for p in town.places if p.stop == s) for s in to
 print(f"1. map: {len(town.stops)} stops, shared: {', '.join(shared)}; every stop has homes and is reachable")
 
 # 2. Plans cover the whole day, start and end with sleep at home, work on job days
-w = World(150, seed=3)
+w = World(300, seed=3)
 for l in w.lives:
     plan = l.plan
     assert plan[0].start == 0 and plan[-1].end == TICKS_PER_DAY
@@ -36,7 +36,7 @@ assert all(l.person.age(w.now) >= 67 for l in w.lives if l.role == "retired")
 print("2. plans: every day is covered from 00:00 to 24:00;", dict(roles))
 
 # 3. Two days of movement: punctual, nobody lost, everyone home at night
-late, stuck_max, transit_since = [], 0, {}
+late, stuck_max, transit_since, started = [], 0, {}, set()
 for _ in range(2 * TICKS_PER_DAY):
     w.step()
     for l in w.lives:
@@ -48,7 +48,8 @@ for _ in range(2 * TICKS_PER_DAY):
         else:
             transit_since.pop(l.person.id, None)
         b = l.activity
-        if b and b.kind == "work" and l.arrived == w.tick:
+        if b and b.kind == "work" and l.arrived == w.tick and (l.person.id, id(b)) not in started:
+            started.add((l.person.id, id(b)))           # (first arrival: drivers come back mid-shift)
             late.append(w.tick - (w.now.start_of_day().ticks + b.start))
     if w.now.tick_of_day == 18:            # 03:00
         assert all(l.loc is l.home or l.driving or l.block_at(18).kind == "work"

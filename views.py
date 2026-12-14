@@ -791,8 +791,8 @@ class PeopleView:
         guests = sum(1 for l in living if l.role == "visitor")
         left = len(everyone) - len(living)
         screen.blit(self.f_mid.render("People", True, TEXT), (20, 12))
-        summary = (f"{len(living) - guests} live in town · {guests} hotel guests · {away} away on the "
-                   f"weekend boat · {left} have moved away (grey)")
+        summary = (f"{len(living) - guests} live in town · {guests} visitors · {away} away "
+                   f"(boat or away game) · {left} have moved away (grey)")
         screen.blit(self.f.render(summary, True, DIM), (110, 15))
         # Letters to jump to
         self.letters = []
@@ -833,11 +833,13 @@ class PeopleView:
             if l.role == "worker" and l.job:
                 job = f"owner of {l.job.place.name}" if l.job.owner else f"{l.job.title}, {l.job.place.name}"
             elif l.role == "visitor":
-                job = "hotel guest (" + ("business" if l.visit and l.visit.kind == "business" else "holiday") + ")"
+                kind = l.visit.kind if l.visit else "tourist"
+                job = {"business": "hotel guest (business)", "camper": "camping at Parkside Campsite"}.get(
+                    kind, "hotel guest (holiday)")
             else:
                 job = {"student": "student", "retired": "retired", "unemployed": "between jobs"}.get(l.role, l.role)
             mood_col = (60, 150, 60) if p.mood > 0.15 else (200, 80, 60) if p.mood < -0.15 else DIM
-            note = "moved away" if gone else "away on the boat" if l.away is not None else ""
+            note = "moved away" if gone else ("away with the team" if hasattr(l.away, "game") else "away on the boat") if l.away is not None else ""
             cells = [(f"{p.last_name}, {p.first_name}", 20, grey if gone else LINK),
                      (str(p.age(w.now)), 215, grey if gone else TEXT),
                      (job, 260, grey if gone else TEXT),

@@ -42,6 +42,7 @@ from economy import WAGE
 RETAIL = {
     "hotel":       (0.20, 450, {"grocery": 0.3}),
     "quay":        (0.25, 300, {}),
+    "campsite":    (0.15, 120, {"grocery": 0.2}),
     "grocery":     (0.70, 450, {"harbour": 0.2}),
     "cafe":        (0.32, 220, {"grocery": 0.4}),
     "bar":         (0.35, 280, {"grocery": 0.25}),
@@ -57,7 +58,7 @@ PRODUCERS = {
     "harbour": (1.55, 0.25, 900),
     "office":  (1.45, 0.05, 1100),
 }
-PUBLIC = {"townhall", "university", "clinic", "school", "library", "depot"}
+PUBLIC = {"townhall", "university", "clinic", "school", "library", "depot", "stadium"}
 
 # Walk-in trade by season
 SEASON = {
@@ -337,7 +338,7 @@ class Economy:
     def _walk_in(self, b, day):
         """Yesterday's customers from outside town (not simulated)."""
         place = b.place
-        if place.open_hours(day.weekday_index) is None:
+        if place.open_hours(day.weekday_index, day.total_days) is None:
             return
         key = "kiosk" if "Kiosk" in getattr(place, "orig_name", place.name) else b.kind
         season = SEASON.get(key, SEASON["default"])[day.season]

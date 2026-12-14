@@ -3,13 +3,14 @@
 Run:
 
     pip install pygame
-    python map_view.py                # watch the town live (150 people)
+    python map_view.py                # watch the town live (300 people)
     python map_view.py --load         # continue the town saved in population.db
                                       # up/down: 8 speeds, 1 game hour = 3 s down to 6 min
     python map_view.py --people 80 --seed 7
     python tests_town.py              # checks for map, schedules and movement
     python tests_social.py            # checks for weather, money, plans, friction, romance (~30 s)
     python tests_paper.py             # checks for ambitions, the newspaper and the people page
+    python tests_events.py            # checks for the ballpark, baseball, campsite and festivals
     python demo_cafe.py               # old text demo: random café pairs, 8 people
     python demo_cafe.py --why         # show why each reaction happened
     python demo_cafe.py --seed 7 --days 10 --people 15
@@ -36,6 +37,7 @@ Run:
 | `boat.py`         | The weekend boat: bookings, sailing, the holiday, coming back |
 | `ambitions.py`    | What people want (a degree, a better job, savings, the boat, a nicer home, ...) |
 | `newspaper.py`    | The weekly newspaper, out every Monday, and its archive |
+| `baseball.py`     | The Harbour Gulls: players, training, the league, home and away games |
 | `business.py`     | Businesses (sales, stock, suppliers, wages, rent, closing and reopening) and the bank |
 | `social.py`       | Plans and invitations, game nights, clubs, town events, romance |
 | `lifecycle.py`    | Birthdays, retiring, jobs, moving, newcomers, leaving, moving in, break-ups |
@@ -56,8 +58,16 @@ Run:
   the corners, in at the other end); buses drive along their roads, round the bends. Walking
   times, bus times and plans are worked out along the streets, so trips are as long as the
   roads make them.
-- **Bridges.** The river can only be crossed on Mill Bridge (Mill Road) or the footbridge on
-  the Lake Path.
+- **Bridges.** The river can only be crossed on Mill Bridge (Mill Road), the footbridge on
+  the Lake Path, or the Brook Path footbridge from Meadowbrook.
+- **300 people.** Meadowbrook is a new neighbourhood west of the river, south of Westhill
+  Fields (terraces, flats, a grocer and a café); Line 1 now starts there and runs up Meadow
+  Road. There are also new blocks in the old districts (Station Court, Market Court,
+  Harbour View, Lakeview Flats, Forest Lodges, Elm Court), and more jobs at the big
+  employers. `--people` still sets another number.
+- **University Ballpark** (east of the University, on Ballpark Road): the home of the
+  Harbour Gulls. **Parkside Campsite** (south of South Park, Camp Lane): 12 pitches, one
+  warden, open all year.
 - **Buildings face a street.** Every place stands by a street, near where it was planned,
   with its door on that street; the panel says which street ("Lives at Harbour Flats, Dock
   Street"). Grey houses along the streets are scenery (the rest of the town).
@@ -173,12 +183,25 @@ line's road. The keys below do the same as the buttons.
   not keen on the host, don't like the activity, can't afford it, too tired, or *won't go if
   someone they can't stand is coming*. Rain calls off outdoor plans. Not showing up hurts.
 - **Clubs** (weekly): Thursday Pub Quiz, Saturday Hiking Club, Book Circle, Board Game Club,
-  Sunday Football, Film Club, Sea Bathers. Members talk friends into joining; members who
+  Film Club, Sea Bathers. Members talk friends into joining; members who
   can't stand other members drop out.
-- **Town events:** each season has concerts (tribute and genre nights), a film festival,
-  market days, football matches, a book fair, and a beach party (summer) or Christmas market
-  (winter). People go if it suits their taste, money and the weather, and more readily if
-  friends are going. Venues have a capacity.
+- **Town events:** each season has concerts (tribute and genre nights), market days, and a
+  beach party (summer) or Christmas market (winter). People go if it suits their taste,
+  money and the weather, and more readily if friends are going.
+- **Festivals need passionate people.** The film festival is run by the Film Club and the
+  book fair by the Book Circle: only if the club has at least 4 members. The organisers
+  choose a theme they love, are there all day, and are named in the paper; with too few
+  members there is no festival that season (and the paper says why).
+- **National Day** (17th of spring): a parade on Town Square, 10:00-15:00. Offices, shops,
+  the bank, schools and the factory are shut and their staff have the day off; cafés, bars,
+  buses, the hotel and the health centre keep going. Most of the town turns out, rain or
+  shine.
+- **The Harbour Festival** (Friday to Sunday in midsummer): music on Town Square 14:00-23:00,
+  250 kr a day. Big days bring three times as many visitors to the hotel and the campsite,
+  and the buses run their busy timetable around them.
+- **Full is full.** Venues have a capacity, and people don't know in advance that it will
+  be full: the last to arrive are turned away (and go home a bit disappointed). The paper
+  reports it.
 - **Gossip:** sometimes a turn in a conversation is about someone else. Praise gives that
   person a good reputation with the listener before they've even met; bad-mouthing a bad
   one. Listeners who know the person take sides a little, or defend them.
@@ -258,7 +281,7 @@ line's road. The keys below do the same as the buttons.
 - **In the panel:** each person's qualifications, course progress (and who pays), and a
   student's lecture days towards a degree.
 
-## Housing and the hotel
+## Housing, the hotel and the campsite
 
 - **Rent.** Every home has a weekly rent per household (Student Housing 1 400 kr, cottages and
   flats about 1 800-2 800, houses 3 000-3 600, Market Lofts 3 800, Lakeside Villas 4 200),
@@ -279,6 +302,25 @@ line's road. The keys below do the same as the buttons.
   locals off work: cafés, the pub, the beach, shops, the cinema, the forest, talking to people.
   On their last day they check out at 11:00 and walk back to the station. A guest who made
   friends here, or started seeing someone, may move to town instead.
+- **Parkside Campsite** (12 pitches, 250 kr a night, one warden): campers come the same way,
+  stay 1-4 nights, mostly in summer and at weekends; hardly anyone in winter.
+
+## Baseball
+
+- **The Harbour Gulls** are 14 townspeople (17-50, keen on team sports) who play for fun.
+  They train on Tuesday and Thursday evenings at University Ballpark (spring to autumn, not
+  in the rain), which raises their skill.
+- **The league:** six teams (the other five are from neighbouring towns and are simulated).
+  Every team meets every other twice, on Sundays from the second week of spring; the top two
+  play a final on the last Sunday of autumn.
+- **Home games** (13:00-16:30, fans from 14:00, 80 kr): anyone can come, and family and friends
+  of the players are especially likely to. The ballpark holds 220. Rain calls a game off.
+- **Away games:** the team bus leaves the ballpark at 11:30 and is back about 19:00; the
+  players are away from the map meanwhile (like the weekend boat).
+- **Results** come from the skill of the players who turn up (and how much they trained)
+  against the other team, with a home advantage. Winning cheers up players and fans. The
+  paper has a sports section (result, table, next game), and the ballpark's panel shows the
+  table, the next game and the players. New players join when someone leaves town.
 
 ## The weekend boat
 

@@ -54,6 +54,7 @@ LATE = {5: [3, 9, 15], 6: [3, 9, 15]}          # late buses after Friday and Sat
 DEPOT_STOP = "Central Station"
 BUS_LAYOVER = 0.3                               # ticks a bus rests at the end of the line
 SLACK = 1.1                                     # the timetable allows 10% extra driving time
+BOARDING = 0.0                                   # (extra time per stop for people getting on and off)
 
 
 def is_rush(tod, weekday=0):
@@ -63,11 +64,12 @@ def is_rush(tod, weekday=0):
 FULL_SERVICE = (3, 2)          # (normal, busy) ticks between departures: every 30 and 20 minutes
 
 
-def headway(line_number, tod, weekday, service=FULL_SERVICE):
+def headway(line_number, tod, weekday, service=FULL_SERVICE, extra=()):
     """Ticks between departures. `service` is the day's (normal, busy) gaps:
-    with too few drivers the depot runs a thinner timetable (see World)."""
+    with too few drivers the depot runs a thinner timetable (see World).
+    `extra`: busy windows on special days (festivals, the national day)."""
     normal, busy = service
-    if is_rush(tod, weekday):
+    if is_rush(tod, weekday) or any(a <= tod < b for a, b in extra):
         return busy
     if weekday in BOAT_BUSES and line_number in (1, 3):
         a, b = BOAT_BUSES[weekday]
@@ -100,7 +102,15 @@ OPENING = {
     "hotel":       (0, 24, ALL_WEEK),
     "quay":        (16, 19, frozenset({4, 6})),
     "university":  (8, 18, MON_FRI),
+    "stadium":     (8, 22, ALL_WEEK),
+    "campsite":    (0, 24, ALL_WEEK),
 }
+
+# Public holidays (total days, filled in by the events calendar): these places
+# are shut and their staff have the day off
+HOLIDAYS = set()
+HOLIDAY_SHUT = {"office", "townhall", "factory", "harbour", "university", "school", "grocery",
+                "bookshop", "record_shop", "sports_shop", "bank", "housing", "library"}
 
 # Place kinds and how they are drawn/described
 PLACE_INFO = {
@@ -127,6 +137,8 @@ PLACE_INFO = {
     "housing":     ("Landlord",         (150, 140, 110)),
     "hotel":       ("Hotel",            (110, 150, 190)),
     "quay":        ("Ferry quay",       (150, 120, 90)),
+    "stadium":     ("Ballpark",         (120, 160, 110)),
+    "campsite":    ("Campsite",         (150, 170, 100)),
     "nature":      ("Nature",           (110, 170, 110)),
 }
 
@@ -150,15 +162,15 @@ class Place:
 
     def is_open(self, t):
         """Open for visitors at GameTime t?"""
-        if self.closed:
+        if self.closed or (self.kind in HOLIDAY_SHUT and t.total_days in HOLIDAYS):
             return False
         if self.kind not in OPENING:
             return True
         o, c, days = OPENING[self.kind]
         return t.weekday_index in days and o <= t.hour < c
 
-    def open_hours(self, weekday):
-        if self.closed:
+    def open_hours(self, weekday, day=None):
+        if self.closed or (day is not None and day in HOLIDAYS and self.kind in HOLIDAY_SHUT):
             return None
         if self.kind not in OPENING:
             return (0, 24)
@@ -207,17 +219,17 @@ class Line:
         out, t, prev = {}, 0.0, None
         for i in idx:
             if prev is not None:
-                t += self.length(prev, i) / BUS_SPEED * SLACK + BUS_DWELL
+                t += self.length(prev, i) / BUS_SPEED * SLACK + BUS_DWELL + BOARDING
             out[i] = t
             prev = i
         return out
 
-    def departures(self, weekday, service=FULL_SERVICE):
+    def departures(self, weekday, service=FULL_SERVICE, extra=()):
         """{direction: [ticks of day]} when buses leave each end of the line."""
         times, t = [], SERVICE[0]
         while t <= SERVICE[1]:
             times.append(t)
-            t += headway(self.number, t, weekday, service)
+            t += headway(self.number, t, weekday, service, extra)
         times = sorted(set(times + LATE.get(weekday, [])))
         return {1: times, -1: times}
 
@@ -241,11 +253,12 @@ STOPS = {
     "Market Square": (710, 430), "Harbour": (930, 430),
     "Forest Edge": (500, 90), "Lakeside": (400, 250), "University": (580, 620),
     "South Park": (500, 800), "Mountain Gate": (170, 140), "Beach": (880, 780),
+    "Meadowbrook": (130, 790),
 }
 
 LINES = [
     (1, "Line 1", (220, 70, 60),
-     ["Westhill", "Old Mill", "Central Station", "Market Square", "Harbour"]),
+     ["Meadowbrook", "Westhill", "Old Mill", "Central Station", "Market Square", "Harbour"]),
     (2, "Line 2", (60, 110, 220),
      ["Forest Edge", "Lakeside", "Central Station", "University", "South Park"]),
     (3, "Line 3", (60, 170, 80),
@@ -262,18 +275,19 @@ PLACES = [
     # Old Mill: river and industry
     ("Old Mill", "Mill Row", "home", -55, -70, 6, "", None),
     ("Old Mill", "Riverside Flats", "home", 55, -75, 8, "", None),
-    ("Old Mill", "Old Mill Works", "factory", -60, 75, 16, "", (36, 24)),
+    ("Old Mill", "Old Mill Works", "factory", -60, 75, 26, "", (40, 26)),
     ("Old Mill", "Mill River banks", "nature", 75, 105, 0, "River", (60, 30)),
     ("Old Mill", "Millstone Café", "cafe", 70, 35, 3, "", None),
     ("Old Mill", "The Waterwheel", "bar", -85, 10, 2, "", None),
     # Central Station: offices and culture
     ("Central Station", "Station Flats", "home", -70, -80, 10, "", (34, 22)),
-    ("Central Station", "Central Offices", "office", 75, -75, 22, "", (36, 26)),
+    ("Central Station", "Central Offices", "office", 75, -75, 32, "", (38, 28)),
+    ("Central Station", "Station Court", "home", -60, 100, 14, "", (32, 20)),
     ("Central Station", "Bio Central", "cinema", 85, 60, 3, "", None),
     ("Central Station", "Pageturner Books", "bookshop", -75, 60, 2, "", None),
     ("Central Station", "Station Café", "cafe", 10, 80, 3, "", None),
     ("Central Station", "Fjord Savings Bank", "bank", 0, -90, 3, "", None),
-    ("Central Station", "Bus Depot", "depot", -55, 32, 31, "", (38, 20)),
+    ("Central Station", "Bus Depot", "depot", -55, 32, 36, "", (38, 20)),
     ("Westhill", "Westhill Court", "home", 70, 85, 16, "", (36, 24)),
     ("Market Square", "Fjordby Housing", "housing", 40, -70, 2, "", None),
     ("Harbour", "Coast Homes", "housing", -70, 70, 2, "", None),
@@ -281,6 +295,7 @@ PLACES = [
     ("Harbour", "Ferry Quay", "quay", 40, 50, 5, "", (30, 16)),
     # Market Square: shops and town life
     ("Market Square", "Market Lofts", "home", 5, -100, 8, "", (32, 20)),
+    ("Market Square", "Market Court", "home", 90, 90, 10, "", (30, 20)),
     ("Market Square", "Town Hall", "townhall", -70, -60, 8, "", (32, 22)),
     ("Market Square", "Market Grocer", "grocery", 75, -55, 4, "", None),
     ("Market Square", "Vinyl Vault", "record_shop", 95, 10, 2, "", None),
@@ -292,37 +307,50 @@ PLACES = [
     # Harbour: sea and work
     ("Harbour", "Harbour Flats", "home", -60, -80, 8, "", (32, 20)),
     ("Harbour", "Pier Houses", "home", 45, -90, 4, "", None),
-    ("Harbour", "Harbour Works", "harbour", -50, 80, 12, "", (34, 24)),
+    ("Harbour", "Harbour View", "home", -20, -110, 12, "", (32, 20)),
+    ("Harbour", "Harbour Works", "harbour", -50, 80, 20, "", (36, 26)),
     ("Harbour", "Harbour Waters", "nature", 75, 50, 0, "Sea", (50, 60)),
     ("Harbour", "Dockside Café", "cafe", -80, 10, 3, "", None),
     # Forest Edge
     ("Forest Edge", "Pine Houses", "home", -80, 15, 5, "", None),
     ("Forest Edge", "Edge Cottages", "home", 80, 25, 4, "", None),
+    ("Forest Edge", "Forest Lodges", "home", -95, 40, 6, "", None),
     ("Forest Edge", "Old Forest", "nature", 10, -50, 0, "Forest", (150, 50)),
     # Lakeside
     ("Lakeside", "Lakeside Villas", "home", -85, 45, 5, "", None),
     ("Lakeside", "Shore Flats", "home", 90, -10, 6, "", None),
+    ("Lakeside", "Lakeview Flats", "home", 110, 40, 10, "", (30, 20)),
     ("Lakeside", "Mirror Lake", "nature", -70, -60, 0, "Lake", (90, 50)),
     ("Lakeside", "Lake Kiosk", "cafe", 45, 55, 2, "", None),
     # Mountain Gate
     ("Mountain Gate", "Gate Cottages", "home", 65, 60, 4, "", None),
     ("Mountain Gate", "Gray Peaks", "nature", -55, -65, 0, "Mountain", (100, 60)),
     # University
-    ("University", "University", "university", 75, -25, 10, "", (40, 28)),
+    ("University", "University", "university", 75, -25, 14, "", (40, 28)),
+    ("University", "University Ballpark", "stadium", 200, -15, 3, "Baseball", (72, 50)),
     ("University", "Student Housing", "home", -80, -30, 8, "", (32, 20)),
     ("University", "Campus Flats", "home", -65, 60, 6, "", None),
     ("University", "Campus Café", "cafe", 30, 70, 3, "", None),
-    ("University", "Health Centre", "clinic", 110, 55, 10, "", (32, 22)),
+    ("University", "Health Centre", "clinic", 110, 55, 12, "", (32, 22)),
     # South Park
     ("South Park", "Parkview Flats", "home", -95, -25, 8, "", (32, 20)),
     ("South Park", "Elm Street Houses", "home", 95, -40, 5, "", None),
     ("South Park", "South Park", "nature", -15, -75, 0, "Park", (90, 40)),
-    ("South Park", "South School", "school", 85, 35, 9, "", (32, 22)),
+    ("South Park", "South School", "school", 85, 35, 10, "", (32, 22)),
+    ("South Park", "Elm Court", "home", 150, -60, 10, "", (30, 20)),
+    ("South Park", "Parkside Campsite", "campsite", -35, 65, 1, "", (54, 28)),
     ("South Park", "Park Grocer", "grocery", -85, 40, 3, "", None),
     # Beach
     ("Beach", "Beach Houses", "home", -75, -45, 4, "", None),
     ("Beach", "Sandvik Beach", "nature", 55, 40, 0, "Sea", (70, 40)),
     ("Beach", "Beach Kiosk", "cafe", -45, 60, 2, "", None),
+    # Meadowbrook: the new neighbourhood west of the river
+    ("Meadowbrook", "Meadow Terraces", "home", -60, -20, 18, "", (34, 22)),
+    ("Meadowbrook", "Brook Houses", "home", 55, 20, 10, "", None),
+    ("Meadowbrook", "Orchard Flats", "home", -20, 70, 16, "", (32, 22)),
+    ("Meadowbrook", "Willow Row", "home", 40, -70, 10, "", None),
+    ("Meadowbrook", "Meadow Grocer", "grocery", -80, 40, 4, "", None),
+    ("Meadowbrook", "Brook Café", "cafe", 50, 60, 3, "", None),
 ]
 
 
@@ -413,10 +441,11 @@ class Town:
         """(departures {dir: [ticks]}, offsets {dir: {stop index: ticks}}).
         service: (normal, busy) gaps; default: what the depot runs today."""
         service = service or getattr(self, "service", {}).get(line.number, FULL_SERVICE)
-        key = (line.number, weekday, service)
+        extra = tuple(getattr(self, "extra", {}).get(weekday, ()))
+        key = (line.number, weekday, service, extra)
         cache = self.__dict__.setdefault("_tt", {})
         if key not in cache:
-            cache[key] = (line.departures(weekday, service), {1: line.offsets(1), -1: line.offsets(-1)})
+            cache[key] = (line.departures(weekday, service, extra), {1: line.offsets(1), -1: line.offsets(-1)})
         return cache[key]
 
     def buses_needed(self, line, gap):

@@ -55,7 +55,7 @@ HOME_COL = (40, 110, 220)
 WORK_COL = (40, 160, 60)
 
 # Buttons in the bar: (label, action). None = a gap between groups.
-VERSION = "2026-12-13 k (boat selection fix)"
+VERSION = "2026-12-14 l (300 people, Meadowbrook, baseball, campsite, festivals)"
 
 BUTTONS = [("Map", "map"), ("Network", "network"), ("Charts", "charts"), ("Businesses", "business"),
            ("Diary", "diary"), ("Paper", "paper"), ("People", "people"),
@@ -226,6 +226,27 @@ class Viewer:
                     x = r.left + i * bw
                     pygame.draw.rect(surf, col, (x + 1, r.top + 6, bw - 2, h - 6))
                     pygame.draw.polygon(surf, (170, 90, 70), [(x, r.top + 7), (x + bw / 2, r.top), (x + bw, r.top + 7)])
+            elif p.kind == "stadium":
+                # stands round a grass field, with the infield diamond
+                pygame.draw.rect(surf, (175, 175, 180), r, border_radius=8)
+                pygame.draw.rect(surf, (110, 175, 95), r.inflate(-10, -10), border_radius=6)
+                cx, by = r.centerx, r.bottom - 9
+                d = min(w, h) * 0.32
+                diamond = [(cx, by), (cx + d, by - d), (cx, by - 2 * d), (cx - d, by - d)]
+                pygame.draw.polygon(surf, (196, 160, 110), diamond)
+                pygame.draw.polygon(surf, (110, 175, 95), [(x + (cx - x) * 0.35, y + (by - d - y) * 0.35)
+                                                         for x, y in diamond])
+                for x, y in diamond:
+                    pygame.draw.rect(surf, (255, 255, 255), (x - 1.5, y - 1.5, 3, 3))
+                pygame.draw.rect(surf, (90, 90, 90), r, 1, border_radius=8)
+            elif p.kind == "campsite":
+                pygame.draw.rect(surf, (190, 215, 160), r, border_radius=6)
+                pygame.draw.rect(surf, (140, 170, 110), r, 1, border_radius=6)
+                for i, (fx, fy) in enumerate([(0.18, 0.4), (0.42, 0.7), (0.62, 0.35), (0.84, 0.68)]):
+                    tx, ty = r.left + fx * w, r.top + fy * h
+                    colour = [(220, 120, 60), (70, 130, 200), (230, 190, 60), (120, 170, 90)][i]
+                    pygame.draw.polygon(surf, colour, [(tx - 6, ty + 4), (tx, ty - 5), (tx + 6, ty + 4)])
+                    pygame.draw.line(surf, (60, 60, 60), (tx, ty - 5), (tx, ty + 4), 1)
             else:
                 pygame.draw.rect(surf, col, r, border_radius=3)
                 pygame.draw.rect(surf, (90, 90, 90), r, 1, border_radius=3)
@@ -770,7 +791,7 @@ class Viewer:
         y = self._text(p.name, x, y, self.f_mid)
         where = f"on {p.street}" if p.kind != "nature" else f"by {p.street}"
         y = self._text(f"{info} · {where}, near {p.stop} stop", x, y, self.f_small, DIM)
-        hours = p.open_hours(w.now.weekday_index)
+        hours = p.open_hours(w.now.weekday_index, w.now.total_days)
         if p.kind in ("home", "nature"):
             pass
         elif hours is None:
@@ -832,9 +853,33 @@ class Viewer:
                                + (" (unsold seats 30% off today)" if w.now.weekday_index == 4 else ""),
                                x, y, self.f_small, DIM)
                 y = self._people_list("Booked", people, x, y)
-        if p.kind == "hotel":
-            guests = w.visitors.guests()
-            y = self._text(f"{len(guests)} of {10} rooms taken", x, y, self.f_small, DIM)
+        if p.kind == "stadium":
+            bb = w.baseball
+            for ln in wrap(f"Home of the {bb.TEAM} ({len(bb.players)} players). Training Tuesday and "
+                           f"Thursday 18:00, games on Sundays, spring to autumn.", self.f_small, PANEL_W - 30):
+                y = self._text(ln, x, y, self.f_small, DIM)
+            if bb.games:
+                for i, (t, won, lost) in enumerate(bb.table(), 1):
+                    col = (40, 90, 160) if t == bb.TEAM else TEXT
+                    y = self._text(f"{i}. {t:16} {won}-{lost}", x + 8, y, self.f_small, col)
+                nxt = bb.next_game()
+                if nxt is not None:
+                    vs = nxt.away if nxt.home == bb.TEAM else nxt.home
+                    when = "today" if nxt.day == w.now.total_days else f"in {nxt.day - w.now.total_days} days"
+                    y = self._text(f"Next: vs {vs} ({'home' if nxt.home == bb.TEAM else 'away'}, {when})",
+                                   x, y, self.f_small, DIM)
+                last = [g for g in bb.games if g.ours() and g.played]
+                if last:
+                    for ln in wrap("Last: " + last[-1].note, self.f_small, PANEL_W - 30):
+                        y = self._text(ln, x, y, self.f_small, DIM)
+            y = self._people_list("Players", [(w.everyone[pid], self._short_doing(w.everyone[pid]))
+                                              for pid in bb.players if pid in w.everyone], x, y)
+        if p.kind in ("hotel", "campsite"):
+            from visitors import ROOMS, PITCHES
+            guests = w.visitors.guests(p)
+            what = f"{len(guests)} of {ROOMS} rooms taken" if p.kind == "hotel" else \
+                f"{len(guests)} of {PITCHES} pitches taken (250 kr a night)"
+            y = self._text(what, x, y, self.f_small, DIM)
             y = self._people_list("Guests", [(l, self._short_doing(l)) for l in guests], x, y)
         here = [l for l in w.lives if l.loc is p]
         staff = [l for l in here if l.activity and l.activity.kind == "work"]
@@ -963,6 +1008,9 @@ class Viewer:
             study += f" · taking {c.name} ({c.done}/{c.needed}" + (", paid by employer)" if c.sponsor else ")")
         for ln in wrap(study, self.f_small, PANEL_W - 30):
             y = self._text(ln, x, y, self.f_small, DIM)
+        if w.baseball.plays(l):
+            y = self._text(f"Plays baseball for the {w.baseball.TEAM} "
+                           f"(skill {p.skill.get(w.baseball.activity.id, 0):.1f})", x, y, self.f_small, (40, 90, 160))
         if l.ambitions:
             goals = "; ".join(w.ambitions.describe(l, a) for a in l.ambitions)
             for ln in wrap(f"Wants to {goals}", self.f_small, PANEL_W - 30):
@@ -1123,7 +1171,7 @@ class Viewer:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--people", type=int, default=150)
+    ap.add_argument("--people", type=int, default=300)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--screenshot", help="render one frame to this PNG and exit")
     ap.add_argument("--at", default="08:00", help="time for --screenshot, HH:MM (day 1)")
@@ -1140,9 +1188,13 @@ def main():
     screen = pygame.display.set_mode((W, H))
     pygame.display.set_caption(f"Population simulator - version {VERSION}")
     print(f"Population simulator, version {VERSION}, running from {os.path.dirname(os.path.abspath(__file__))}")
+    world = None
     if args.load:
-        world = persistence.load(args.db)
-    else:
+        try:
+            world = persistence.load(args.db)
+        except (ValueError, FileNotFoundError) as e:
+            print(f"Could not load the saved town: {e}. Starting a new town.")
+    if world is None:
         world = World(args.people, seed=args.seed)
     viewer = Viewer(world, screen)
     viewer.db = args.db

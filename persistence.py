@@ -108,6 +108,10 @@ def load(path="population.db"):
     if not hasattr(world, "economy"):
         raise ValueError(f"{path} holds a town saved by an older version (before businesses "
                          "and the bank); start a new town instead")
+    if not hasattr(world, "baseball"):
+        raise ValueError(f"{path} holds a town saved by an older version (before Meadowbrook, the "
+                         "ballpark and the campsite: the map has changed); start a new town instead")
+    world._special_days(world.now.start_of_day())      # (holidays and extra buses this week)
     # New people must not reuse ids of people already in the town
     top = max(world.everyone) if world.everyone else 0
     people_module._next_id = itertools.count(top + 1)

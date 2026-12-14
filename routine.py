@@ -55,12 +55,14 @@ JOB_TYPES = {
     "hotel":       ("receptionist",       [(7, 15), (15, 23)], "rota"),
     "quay":        ("boat crew",          [(16, 18)],          "friday"),
     "depot":       ("bus driver",         [(5, 14), (13.5, 24)], "rota"),
+    "stadium":     ("groundskeeper",      [(8, 16)],           "rota6"),
+    "campsite":    ("campsite warden",    [(9, 18)],           "every"),
 }
 # Bus drivers: early and late shifts, and every fifth a rush-hour driver
 # with a split shift (morning and afternoon rush)
 RUSH_DRIVER = ("rush-hour driver", (6.5, 9.5), (14.5, 18.5))
-# The depot's 31 driver jobs: 10 early (E), 10 late (L), 6 rush-hour (R), 5 night (N)
-DEPOT_SHIFTS = "ELELR" * 5 + "R" + "NNNNN"
+# The depot's 36 driver jobs: 12 early (E), 12 late (L), 7 rush-hour (R), 5 night (N)
+DEPOT_SHIFTS = "ELELR" * 6 + "R" + "NNNNN"
 
 
 @dataclass
@@ -119,6 +121,8 @@ def make_job(place, rng, i=None):
         days = frozenset({4})
     elif pattern == "weekdays":
         days = MON_FRI
+    elif pattern == "every":
+        days = ALL_WEEK
     elif pattern == "rota6":
         days = _rota(MON_SAT, rng)
     else:
@@ -228,7 +232,7 @@ class Life:
 
     def describe_role(self):
         if self.role == "visitor" and self.visit is not None:
-            what = "on business" if self.visit.kind == "business" else "on holiday"
+            what = {"business": "on business", "camper": "camping"}.get(self.visit.kind, "on holiday")
             return f"visitor {what}, staying at {self.home.name}"
         if self.role == "worker" and self.job:
             if self.job.owner:
@@ -387,12 +391,16 @@ class Planner:
         if life.course is not None and wd in life.course.days:
             c = life.course
             cands.append((1, Block(c.start, c.end, "course", c.place, c.label())))
+        from town import HOLIDAYS, HOLIDAY_SHUT
+        holiday = date.total_days in HOLIDAYS
+        if job is not None and holiday and job.place.kind in HOLIDAY_SHUT:
+            job = None                                # a day off
         if job is not None and wd in job.days:
             cands.append((0, Block(job.start, job.end, "work", job.place, f"Working ({job.title})")))
             if job.split:
                 cands.append((0, Block(job.split[0], job.split[1], "work", job.place,
                                        f"Working ({job.title})")))
-        elif life.role == "student" and wd < 5 and rng.random() > 0.1:
+        elif life.role == "student" and wd < 5 and not holiday and rng.random() > 0.1:
             uni = self.town.by_kind["university"][0]
             cands.append((0, Block(9 * H, 15 * H, "study", uni, "Lectures at the University")))
         if world is not None:
@@ -407,8 +415,11 @@ class Planner:
                 if act is not None:
                     data["activity"] = act.id
                 cands.append((2, Block(club.start, club.end, club.kind, club.place, club.name, data=data)))
+            for prio, kind, s, e, label, data in world.baseball.blocks(life, date):
+                cands.append((prio, Block(s, e, kind, world.baseball.ballpark, label, data=data)))
             for ev in social.todays_events(date.total_days):
-                if life.person.id in ev.attendees and not ev.cancelled:
+                if life.person.id in ev.attendees and not ev.cancelled and \
+                    not (getattr(ev, "game", None) is not None and world.baseball.plays(life)):
                     cands.append((3, Block(ev.start, ev.end, "event", ev.place,
                                            f"{ev.name} at {ev.place.name}",
                                            data={"event": ev, "price": ev.price})))
@@ -421,7 +432,7 @@ class Planner:
         # A visit to the bank: to ask for a loan, or now and then an errand
         if world is not None and (life.needs_bank or rng.random() < 0.012):
             bank = world.economy.bank.place
-            hours = bank.open_hours(wd)
+            hours = bank.open_hours(wd, date.total_days)
             if hours is not None:
                 est = self.town.travel_estimate(life.home, bank, life.walk_limit)
                 slots = [t for t in range(hours[0] * H, hours[1] * H - 3, 2)
@@ -567,7 +578,7 @@ class Planner:
         return {"consume": k}, self.HOME_LEISURE[k]
 
     def _open_for(self, place, date, t, dur):
-        hours = place.open_hours(date.weekday_index)
+        hours = place.open_hours(date.weekday_index, date.total_days)
         if hours is None:
             return False
         o, c = hours

@@ -60,6 +60,7 @@ from visitors import Visitors
 from boat import Boat
 from ambitions import Ambitions
 from newspaper import Newspaper
+from baseball import Baseball
 
 # News that goes into the diary of a business it mentions (chit-chat and
 # invitations don't: the diary would be all talk)
@@ -165,6 +166,7 @@ class World:
         self.stats = Counter()
         self.showing = []
         self.social.setup_clubs()
+        self.baseball = Baseball(self)
         self._new_day()
 
     # ---- helpers ----
@@ -272,6 +274,7 @@ class World:
         self._run_buses()
         self._move_people()
         self.boat.tick()                          # (the boat leaves before people move on)
+        self.baseball.tick()
         self._follow_plans()
         self.visitors.tick()
         self._game_nights()
@@ -288,6 +291,7 @@ class World:
         if self.weather is not None:
             self._snapshot(date)
         self.weather = next_weather(self.weather, date.season, self.rng)
+        self._special_days(date)
         self._plan_service(date)
         if today > self.economy.start_day:
             self.economy.daily(date)
@@ -311,12 +315,14 @@ class World:
             l.grocery_due -= 1
         if date.day == 1 or not self.social.events:
             self.social.plan_season(date)
+            self._special_days(date)
         if date.weekday_index == 0 or today == 0:
             self.social.weekly_clubs()
         self.life_events.daily(date)
         self.social.romance()
         if date.weekday_index == 0 and today > self.economy.start_day:
             self.paper.publish(date)
+        self.baseball.daily(date)
         self.social.daily(date)
         self.social.weather_check(today, self.weather)
         self.social.decide_attendance(today, self.weather)
@@ -663,6 +669,11 @@ class World:
             bus.board_again = True
             bus.trail.append((1 - max(bus.budget, 0), bus.pos))
 
+    def _handover_stop(self, bus):
+        """Where drivers change: Central Station (by the depot) if the line
+        goes there, otherwise the line's home stop."""
+        return DEPOT_STOP if DEPOT_STOP in bus.line.stops else bus.home
+
     def _relief_driver(self):
         return next((d for d in self._free_drivers()
                      if d.t_used == 0 and not d.walk and d.relief_for is None), None)
@@ -674,7 +685,7 @@ class World:
         self._finish(new)
         new.loc, new.dest, new.legs = None, None, []
         new.anchor = ("place", self.depot.id)
-        self._walk_route(new, ("stop", bus.home))
+        self._walk_route(new, ("stop", self._handover_stop(bus)))
         self._walk(new)
 
     def _relief_back(self, l):
@@ -698,15 +709,16 @@ class World:
             if bus.relief is not None or not bus.in_service or bus.driver is None or bus.trip is None:
                 continue
             line = bus.line
-            hi = line.index(bus.home)
-            if (hi == 0) != (bus.dir < 0):
-                continue                          # heading away from home
+            stop = self._handover_stop(bus)
+            hi = line.index(stop)
+            if (hi - bus.idx) * bus.dir < 0:
+                continue                          # heading away from where drivers change
             d, dep = bus.trip
             off = self._trips(line)[1][d]
             eta = dep + off.get(hi, 0) - self.tick
             if eta < 0 or eta > 12 or self._ending(bus, ahead=eta) != "shift":
                 continue
-            walk = self.town.walk_time(("place", self.depot.id), ("stop", bus.home))
+            walk = self.town.walk_time(("place", self.depot.id), ("stop", stop))
             if eta <= walk + 1:
                 r = self._relief_driver()
                 if r is not None:
@@ -813,9 +825,12 @@ class World:
                     # At its home stop the bus may go back to the depot (then
                     # nobody gets on) or change drivers
                     at_home = bus.stop == bus.home
+                    at_handover = bus.stop == self._handover_stop(bus)
                     why = self._ending(bus) if at_home else None
-                    relief = bus.relief if at_home else None
-                    if why == "shift" and relief is None:
+                    # (lines through Central Station change drivers there, next to the depot)
+                    shift_here = at_handover and (why == "shift" or (not at_home and self._ending(bus) == "shift"))
+                    relief = bus.relief if at_handover else None
+                    if shift_here and relief is None:
                         relief = self._relief_driver()
                         if relief is not None:
                             self._send_relief(relief, bus)
@@ -904,7 +919,7 @@ class World:
     def status_at(self, l, alpha):
         """(doing, category) at time alpha (0..1) of the current tick."""
         if l.away is not None and l not in self.lives:
-            return "Away on the weekend boat (back Sunday at 18:00)", "travel"
+            return getattr(l.away, "status", "Away on the weekend boat (back Sunday at 18:00)"), "travel"
         if getattr(l, "gone", False):
             return "Has moved away from town", "home"
         for t, text, cat in l.phases or ():
@@ -997,8 +1012,10 @@ class World:
             return                                # (else wait here for the bus)
         if not l.legs and l.visit is not None and l.visit.leaving:
             nights = len({t.total_days for t, *_ in l.diary})
-            self.log("visitors", f"{l.person.name} checked out of {self.visitors.hotel.name} and took "
-                     f"the train home", [l.person.id], places=[self.visitors.hotel])
+            where = l.visit.place or self.visitors.hotel
+            what = "packed up the tent at" if where.kind == "campsite" else "checked out of"
+            self.log("visitors", f"{l.person.name} {what} {where.name} and took "
+                     f"the train home", [l.person.id], places=[where])
             self.remove_life(l)
             return
         if not l.legs:
@@ -1122,11 +1139,24 @@ class World:
         if appt is not None:
             appt.showed_up.add(l.person.id)
         if block.kind in ("work", "study", "course", "sleep", "morning", "home", "home_leisure", "bank",
-                          "boat") \
+                          "boat", "team_bus") or block.data.get("team") \
                 or place.kind == "home":
             return
-        # Someone they can't stand is here: they may turn round and leave
         p = l.person
+        # Full? (a popular event: the last to arrive are turned away)
+        ev = block.data.get("event")
+        if ev is not None:
+            here = sum(1 for o in self.lives if o.loc is place and o is not l and o.activity is not None
+                       and o.activity.data.get("event") is ev)
+            if here >= self.social.capacity(ev):
+                ev.turned_away += 1
+                self._cut_plan(l, f"Turned away: {place.name} was full")
+                p.change_mood(-0.05)
+                if ev.turned_away == 1:
+                    self.log("events", f"{ev.name}: {place.name} is full, and people are being "
+                             f"turned away", [p.id], places=[place])
+                return
+        # Someone they can't stand is here: they may turn round and leave
         today = self.now.total_days
         foes = [o for o in self.lives if o.loc is place and o is not l
                 and p.relations.get(o.person.id) is not None
@@ -1141,6 +1171,22 @@ class World:
                 self.log("friction", f"{p.first_name} left {place.name} when they saw "
                          f"{foe.person.first_name}" + (", their ex" if ex else ""), [p.id, foe.person.id])
                 p.change_mood(-0.03)
+
+    def _special_days(self, date):
+        """Public holidays (shops and offices shut) and extra buses for big
+        events, for the coming week."""
+        import town as town_mod
+        today = date.total_days
+        town_mod.HOLIDAYS.clear()
+        extra = {}
+        for ev in self.social.events:
+            if ev.kind == "national":
+                town_mod.HOLIDAYS.add(ev.day)
+            if today <= ev.day < today + 7 and not ev.cancelled and \
+                    (ev.kind in ("national", "festival_town") or ev.game is not None):
+                wd = (date.weekday_index + ev.day - today) % 7
+                extra.setdefault(wd, []).append((max(0, ev.start - 2 * 6), min(138, ev.end + 6)))
+        self.town.extra = {wd: sorted(v) for wd, v in extra.items()}
 
     def _cut_plan(self, l, label):
         """Abandon the current activity and go home until the next plan."""
@@ -1212,6 +1258,15 @@ class World:
         if b.kind == "party":
             p.change_mood(0.05)
             self.diary(l, f"{b.label}")
+            return
+        if b.kind == "hobby" and b.data.get("team"):
+            act = cat.works[b.data["activity"]]
+            p.experience(act, rng)
+            if b.data["team"] == "training":
+                self.baseball.trained_once(l)
+                self.diary(l, f"Baseball training with the {self.baseball.TEAM} "
+                              f"(skill {p.skill[act.id]:.1f})")
+            l.last_social = self.tick
             return
         if b.kind == "hobby":
             act = cat.works[b.data["activity"]]
@@ -1602,4 +1657,5 @@ class World:
                 "groceries": "shopping", "shop": "shopping", "cafe": "social", "bar": "social",
                 "games": "social", "cinema": "culture", "library": "culture",
                 "party": "social", "club_quiz": "social", "club_books": "social",
-                "event": "social", "bank": "shopping", "boat": "travel"}.get(k, "home")
+                "event": "social", "bank": "shopping", "boat": "travel",
+                "team_bus": "travel"}.get(k, "home")

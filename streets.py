@@ -40,6 +40,7 @@ SEA = [(1000, 0), (MAP_W, 0), (MAP_W, MAP_H), (975, MAP_H), (985, 860), (1000, 7
 ROADS = [
     # Main roads (bus lines)
     ("Mill Road", "main", [(100, 430), (290, 430), (500, 430)]),
+    ("Meadow Road", "main", [(100, 430), (125, 480), (160, 530), (180, 620), (165, 710), (130, 790)]),
     ("High Street", "main", [(500, 430), (600, 430), (710, 430)]),
     ("Harbour Road", "main", [(710, 430), (820, 430), (880, 430), (930, 430)]),
     ("Forest Road", "main", [(500, 90), (470, 160), (420, 215), (400, 250)]),
@@ -69,6 +70,7 @@ ROADS = [
     ("Campus Road", "street", [(580, 560), (670, 560)]),
     ("College Street", "street", [(470, 650), (580, 650), (670, 650)]),
     ("Science Street", "street", [(670, 560), (670, 650), (670, 715)]),
+    ("Ballpark Road", "street", [(670, 600), (740, 600), (830, 600)]),
     ("Student Lane", "street", [(470, 560), (470, 650)]),
 
     # South Park
@@ -76,10 +78,17 @@ ROADS = [
     ("Elm Street", "street", [(560, 750), (640, 750), (640, 800)]),
     ("School Lane", "street", [(600, 800), (600, 862)]),
     ("Grocer Lane", "street", [(420, 800), (420, 862)]),
+    ("Camp Lane", "street", [(500, 800), (500, 868)]),
 
     # Westhill
     ("Hill Lane", "street", [(100, 430), (105, 365), (175, 350)]),
-    ("Cottage Lane", "street", [(100, 430), (125, 480), (150, 520)]),
+    ("Cottage Lane", "street", [(125, 480), (80, 500), (55, 525)]),
+
+    # Meadowbrook
+    ("Brook Lane", "street", [(130, 790), (75, 790), (40, 760)]),
+    ("Willow Lane", "street", [(165, 710), (110, 715), (80, 690)]),
+    ("Orchard Lane", "street", [(130, 790), (130, 860), (70, 870)]),
+    ("Mill Lane", "street", [(130, 790), (190, 810)]),
 
     # Old Mill
     ("Mill Row", "street", [(290, 430), (290, 355), (240, 335)]),
@@ -107,14 +116,15 @@ ROADS = [
     ("Lake Path", "path", [(360, 275), (320, 242), (285, 234), (242, 205)]),
     ("Forest Path", "path", [(500, 90), (505, 65), (540, 45)]),
     ("Mountain Path", "path", [(170, 140), (145, 115), (125, 95)]),
-    ("Field Path", "path", [(150, 520), (120, 560), (95, 580)]),
+    ("Field Path", "path", [(160, 530), (120, 560), (95, 580)]),
+    ("Brook Path", "path", [(190, 810), (250, 765)]),
     ("Pier Walk", "path", [(930, 430), (960, 455), (988, 470)]),
     ("Shore Path", "path", [(880, 780), (915, 805), (935, 820)]),
 ]
 
 # Which roads each bus line drives on
 LINE_ROADS = {
-    1: {"Mill Road", "High Street", "Harbour Road"},
+    1: {"Meadow Road", "Mill Road", "High Street", "Harbour Road"},
     2: {"Forest Road", "Lakeside Avenue", "University Avenue", "Park Avenue"},
     3: {"Lake Road", "North Road", "Harbour Road", "Coast Road"},
 }
@@ -451,6 +461,7 @@ DISTRICTS = [
     ((880, 780), (90, 36)),         # Beach
     ((500, 90), (110, 36)),         # Forest Edge
     ((170, 140), (90, 40)),         # Mountain Gate
+    ((130, 790), (100, 26)),        # Meadowbrook
 ]
 
 

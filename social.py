@@ -100,11 +100,15 @@ class Social:
 
     def busy(self, life, day, start, end):
         """Is this person working, studying or already booked?"""
+        from town import HOLIDAYS, HOLIDAY_SHUT
         wd = weekday_of(day)
-        if life.role == "worker" and life.job and wd in life.job.days:
+        holiday = day in HOLIDAYS
+        if life.role == "worker" and life.job and wd in life.job.days and \
+                not (holiday and life.job.place.kind in HOLIDAY_SHUT):
             if overlaps(start, end, life.job.start - 3, life.job.end + 3):
                 return True
-        if life.role == "student" and wd < 5 and overlaps(start, end, 9 * H - 3, 15 * H + 3):
+        if life.role == "student" and wd < 5 and not holiday and \
+                overlaps(start, end, 9 * H - 3, 15 * H + 3):
             return True
         if start < 8 * H or end > TICKS_PER_DAY - 1:
             return True
@@ -383,29 +387,52 @@ class Social:
             works = [s.id for s in cat.by_kind["song"] if theme in s.topics]
             evs.append(TownEvent(name, "concert", day, int(19.5 * H), int(22.5 * H), venue,
                                  {"Music", theme}, 200, outdoor_ok, works))
-        # Film festival (Fri-Sun)
-        themes = sorted({t for f in cat.by_kind["film"] for t in f.topics
-                         if (t.endswith(" films") and not t[0].isdigit()) or t.endswith(" cinema")})
-        theme = rng.choice(themes)
-        works = [f.id for f in cat.by_kind["film"] if theme in f.topics]
-        start = rng.choice(fri[:-1])
-        for d in range(3):
-            evs.append(TownEvent(f"{theme} festival", "festival", start + d, 17 * H, 23 * H,
-                                 place["Bio Central"], {"Film", theme}, 150, False, works))
+        # Film festival (Fri-Sun): only if the Film Club is active enough to run it
+        film_club = self.club_named("Film Club")
+        if self.club_active(film_club):
+            themes = sorted({t for f in cat.by_kind["film"] for t in f.topics
+                             if (t.endswith(" films") and not t[0].isdigit()) or t.endswith(" cinema")})
+            # the organisers pick a theme they love
+            theme = max(themes, key=lambda t: (sum(w.everyone[m].person.interest(t)
+                                                   for m in sorted(film_club.members) if m in w.everyone)
+                                               + rng.uniform(0, 0.8), t))
+            works = [f.id for f in cat.by_kind["film"] if theme in f.topics]
+            start = rng.choice(fri[:-1])
+            for d in range(3):
+                ev = TownEvent(f"{theme} festival", "festival", start + d, 17 * H, 23 * H,
+                               place["Bio Central"], {"Film", theme}, 150, False, works)
+                ev.organisers = set(film_club.members)
+                evs.append(ev)
+            self._organised(film_club, f"a {theme} festival at Bio Central")
+        else:
+            self._not_held(film_club, "film festival")
         # Market days
         for day in rng.sample(sat, 2):
             evs.append(TownEvent("Market day", "market", day, 10 * H, 15 * H, place["Town Square"],
                                  {"Food", "Cooking", "Hobbies"}, 0, True, []))
-        # Football matches
-        if season != "Winter":
-            for day in rng.sample(sun, 2):
-                evs.append(TownEvent("Football match", "match", day, 14 * H, 16 * H, place["South Park"],
-                                     {"Team sports", "Competition"}, 0, True, []))
-        # Book fair
-        day = rng.choice(sat)
-        works = [b.id for b in rng.sample(cat.by_kind["book"], 40)]
-        evs.append(TownEvent("Book fair", "fair", day, 11 * H, 16 * H, place["Town Library"],
-                             {"Books"}, 0, False, works))
+        # Book fair: only if the Book Circle is active enough to run it
+        circle = self.club_named("Book Circle")
+        if self.club_active(circle):
+            day = rng.choice(sat)
+            works = [b.id for b in rng.sample(cat.by_kind["book"], 40)]
+            ev = TownEvent("Book fair", "fair", day, 11 * H, 16 * H, place["Town Library"],
+                           {"Books"}, 0, False, works)
+            ev.organisers = set(circle.members)
+            evs.append(ev)
+            self._organised(circle, "a book fair at the Town Library")
+        else:
+            self._not_held(circle, "book fair")
+        # The national day (17th of spring): a parade, everything shut, everyone out
+        if season == "Spring":
+            day = first + NATIONAL_DAY - 1
+            evs.append(TownEvent("National Day parade", "national", day, 10 * H, 15 * H,
+                                 place["Town Square"], {"Nostalgic", "Party", "Food"}, 0, True, []))
+        # The Harbour Festival: three days of music on Town Square in midsummer
+        if season == "Summer":
+            for d in range(3):
+                evs.append(TownEvent(f"Harbour Festival (day {d + 1})", "festival_town",
+                                     first + FESTIVAL_DAY - 1 + d, 14 * H, 23 * H, place["Town Square"],
+                                     {"Music", "Party", "Summer fun", "Danceable"}, 250, True, []))
         if season == "Summer":
             evs.append(TownEvent("Beach party", "party", rng.choice(sat), 18 * H, 23 * H,
                                  place["Sandvik Beach"], {"Party", "Summer fun", "Danceable"}, 0, True, []))
@@ -415,6 +442,34 @@ class Social:
                                      place["Town Square"], {"Food", "Nostalgic", "Cooking"}, 0, True, []))
         self.events += evs
         w.log("day", f"{season} events: " + ", ".join(sorted({e.name for e in evs})))
+
+    def club_named(self, name):
+        return next((c for c in self.clubs if c.name == name), None)
+
+    def club_active(self, club):
+        """A club runs a festival only with enough members who still live here."""
+        if club is None:
+            return False
+        w = self.world
+        here = [m for m in club.members if m in w.everyone and not getattr(w.everyone[m], "gone", False)]
+        return len(here) >= CLUB_ORGANISERS
+
+    def _organised(self, club, what):
+        w = self.world
+        ids = sorted(club.members)
+        names = [w.everyone[m].person.name for m in ids[:4] if m in w.everyone]
+        more = f" and {len(ids) - 4} more" if len(ids) > 4 else ""
+        w.log("events", f"The {club.name} is organising {what} this {w.now.season.lower()} "
+              f"({', '.join(names)}{more})", ids)
+
+    def _not_held(self, club, what):
+        w = self.world
+        n = len(club.members) if club else 0
+        w.log("events", f"No {what} this {w.now.season.lower()}: the {club.name if club else 'club'} "
+              f"has only {n} member{'s' if n != 1 else ''} (it needs {CLUB_ORGANISERS} to run one)", [])
+
+    def capacity(self, ev):
+        return EVENT_CAPACITY.get(ev.kind) or VENUE_CAPACITY.get(ev.place.orig_name, 60)
 
     def todays_events(self, day):
         return [e for e in self.events if e.day == day]
@@ -429,7 +484,7 @@ class Social:
                 ev.cancelled = True
                 w.log("events", f"The {ev.name} was cancelled: {ev.place.name} has closed")
                 continue
-            if ev.outdoor and weather.outdoor_factor() < 0.3:
+            if ev.outdoor and weather.outdoor_factor() < 0.3 and ev.kind != "national":
                 ev.cancelled = True
                 w.log("events", f"The {ev.name} was cancelled because of the {weather.kind}")
                 continue
@@ -446,7 +501,22 @@ class Social:
                     + 0.08 * p.extraversion + 0.05 * p.mood
                 if ev.kind in ("market", "match"):
                     d += 0.04
-                if ev.outdoor:
+                if ev.kind == "national":
+                    d = 0.55 + 0.25 * p.extraversion + 0.1 * p.mood
+                elif ev.kind == "festival_town":
+                    d += 0.12
+                game = getattr(ev, "game", None)
+                if game is not None:
+                    team = w.baseball
+                    if team.plays(l):
+                        continue                  # (they are playing)
+                    # family and friends of the players come to cheer
+                    close = sum(1 for pid in team.players if p.relations.get(pid) is not None
+                                and p.relations[pid].warmth > 0.4)
+                    d += 0.12 * min(close, 3)
+                    if game.final:
+                        d += 0.2
+                if ev.outdoor and ev.kind != "national":
                     d *= weather.outdoor_factor()
                 desire[l] = d
             likely = {l for l, d in desire.items() if d > 0.25}
@@ -456,8 +526,13 @@ class Social:
                 d = min(0.8, d + 0.07 * friends)
                 if rng.random() < d:
                     final.append((d, l))
-            cap = VENUE_CAPACITY.get(ev.place.orig_name, 60)
-            for d, l in sorted(final, key=lambda t: -t[0])[:cap]:
+            # The organisers are there anyway
+            for pid in sorted(getattr(ev, "organisers", ())):
+                if pid in w.by_id and not self.busy(w.by_id[pid], day, ev.start, ev.end):
+                    ev.attendees.add(pid)
+            # People don't know it will be full: some come and find it is
+            cap = self.capacity(ev)
+            for d, l in sorted(final, key=lambda t: -t[0])[:int(cap * 1.2)]:
                 ev.attendees.add(l.person.id)
             if ev.attendees:
                 w.log("events", f"{ev.name} at {ev.place.name} today: {len(ev.attendees)} going")
@@ -598,8 +673,6 @@ CLUBS = [
          kind="club_books", topics=["Books"], price=PRICE["cafe"]),
     dict(name="Board Game Club", weekday=2, start=18 * H, end=22 * H, place="Dice & Meeples",
          kind="games", price=PRICE["games"]),
-    dict(name="Sunday Football", weekday=6, start=12 * H, end=14 * H, place="South Park",
-         kind="hobby", activity="Football"),
     dict(name="Film Club", weekday=0, start=19 * H, end=21 * H + 3, place="Bio Central",
          kind="cinema", price=PRICE["cinema"]),
     dict(name="Sea Bathers", weekday=6, start=9 * H, end=10 * H, place="Sandvik Beach",
@@ -659,8 +732,12 @@ class Club:
 
 # ---- Town events -------------------------------------------------------------------
 
+CLUB_ORGANISERS = 4        # members a club needs to run a festival
+NATIONAL_DAY = 17          # of spring
+FESTIVAL_DAY = 19          # of summer (a Friday): the Harbour Festival, Fri-Sun
+EVENT_CAPACITY = {"national": 1000, "festival_town": 260}
 VENUE_CAPACITY = {"The Square Pub": 35, "Bio Central": 45, "Town Library": 40,
-                  "Town Square": 90, "South Park": 80, "Sandvik Beach": 80}
+                  "Town Square": 90, "South Park": 80, "Sandvik Beach": 80, "University Ballpark": 220}
 
 @dataclass(eq=False)
 class TownEvent:
@@ -676,3 +753,6 @@ class TownEvent:
     works: list               # songs / films / books featured
     attendees: set = field(default_factory=set)
     cancelled: bool = False
+    organisers: set = field(default_factory=set)   # club members running it
+    game: object = None                            # baseball.Game for home games
+    turned_away: int = 0                           # came, but it was full
