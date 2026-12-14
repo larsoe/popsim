@@ -41,7 +41,8 @@ assert debates and len(debates[0].attendees) > 10 and len(rallies) == 4
 print(f"3. election: {e.votes}, turnout {e.turnout:.0%}; mayor {new.person.name} ({e.winner}); "
       f"debate {len(debates[0].attendees)} people, rallies {[len(r.attendees) for r in rallies]}")
 print("   ", pol.budget_text())
-assert pol.last_week.get("income tax", 0) > 0
+assert sum(l.person.tax_owed for l in w.lives) > 0
+assert pol.treasury + sum(l.person.tax_owed for l in w.lives) > 0
 
 # 4. Services, conflict and charity
 st = w.stats

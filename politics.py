@@ -67,7 +67,7 @@ PROGRAMMES = {
     "team": "money for the Harbour Gulls",
 }
 BASE_COSTS = 15000             # kr a day: the town's own running costs (the Enterprise Party runs a leaner town hall)
-START_TREASURY = 300000
+START_TREASURY = 700000          # (enough to last until the first tax day)
 CAMPAIGN_START = 0             # day of the year (spring 1)
 RALLY_DAYS = [6, 8, 10, 14]    # spring 7, 9, 11, 15
 DEBATE_DAY = 12                # spring 13
@@ -271,7 +271,8 @@ class Politics:
                     relief += r
             self._book(PROGRAMMES["business_relief"], -relief)
         # Out of money: cut the dearest programme
-        if self.treasury < 0 and self.programmes:
+        due = sum(l.person.tax_owed for l in w.lives) + sum(b.tax_owed for b in w.economy.businesses.values())
+        if self.treasury + due < 0 and self.programmes:       # (counting the taxes still to come in)
             cut = max(self.programmes, key=lambda pr: (-self.week.get(PROGRAMMES[pr], 0), pr))
             self._end_programme(cut, why="the town has run out of money")
         if date.weekday_index == 0:
