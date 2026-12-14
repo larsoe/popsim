@@ -1,0 +1,31 @@
+Name,Year,MinPlayers,MaxPlayers,Minutes,Complexity,Topics
+Chess,600,2,2,30,Medium,Classic games;Abstract;Competition
+Go,-500,2,2,60,High,Classic games;Abstract;Competition
+Backgammon,1000,2,2,30,Low,Classic games;Dice;Competition
+Yatzy,1956,1,6,30,Low,Classic games;Dice;Family fun
+Scrabble,1948,2,4,60,Low,Word games;Classic games;Competition
+Monopoly,1935,2,8,180,Low,Classic games;Trading;Family fun
+Risk,1957,2,6,120,Medium,War games;Classic games;Competition
+Cluedo,1949,3,6,45,Low,Deduction;Mystery;Classic games
+Trivial Pursuit,1981,2,6,60,Low,Trivia;Party games;Classic games
+Diplomacy,1959,2,7,360,High,Negotiation;War games;History
+Alias,1990,4,10,45,Low,Word games;Party games;Team play
+Catan,1995,3,4,75,Medium,Trading;Strategy;Negotiation
+Carcassonne,2000,2,5,35,Low,Tile laying;Family fun;History
+Ticket to Ride,2004,2,5,45,Low,Trains;Travel;Family fun
+Pandemic,2008,2,4,45,Medium,Cooperative;Science;Strategy
+Dixit,2008,3,8,30,Low,Party games;Art;Storytelling
+7 Wonders,2010,3,7,30,Medium,Card drafting;History;Strategy
+Codenames,2015,2,8,15,Low,Word games;Party games;Team play
+Patchwork,2014,2,2,30,Low,Tile laying;Puzzles;Hobbies
+Mysterium,2015,2,7,45,Low,Cooperative;Deduction;Horror
+Terraforming Mars,2016,1,5,120,High,Engine building;Space;Science fiction
+Arkham Horror,2018,1,6,150,High,Cooperative;Horror;Mystery
+Gloomhaven,2017,1,4,120,High,Cooperative;Fantasy;Adventure
+Scythe,2016,1,5,115,High,Strategy;Engine building;Alternate history
+Root,2018,2,4,90,High,Strategy;War games;Animals
+Azul,2017,2,4,40,Low,Abstract;Art;Puzzles
+Wingspan,2019,1,5,60,Medium,Engine building;Animals;Nature
+Brass: Birmingham,2018,2,4,120,High,Economic;History;Strategy
+Sushi Go!,2013,2,5,15,Low,Card drafting;Food;Family fun
+The Resistance,2009,5,10,30,Low,Hidden roles;Party games;Deduction

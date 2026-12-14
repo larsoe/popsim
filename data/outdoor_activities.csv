@@ -1,0 +1,31 @@
+Name,Seasons,Setting,Social,Intensity,Time,Topics
+Hiking,Spring;Summer;Fall,Forest;Mountain,Solo;Pair;Group,Medium,Day,Nature;Exercise;Travel
+Trail running,Spring;Summer;Fall,Forest;Mountain,Solo;Pair,High,Day,Exercise;Nature;Competition
+Cycling,Spring;Summer;Fall,Town;Countryside,Solo;Pair;Group,Medium,Day,Exercise;Travel
+Mountain biking,Spring;Summer;Fall,Forest;Mountain,Solo;Pair;Group,High,Day,Exercise;Adventure;Nature
+Cross-country skiing,Winter,Forest;Mountain,Solo;Pair;Group,High,Day,Exercise;Nature;Winter sports
+Alpine skiing,Winter,Mountain,Pair;Group,High,Day,Winter sports;Adventure;Speed
+Snowshoeing,Winter,Forest;Mountain,Solo;Pair;Group,Medium,Day,Nature;Winter sports;Exercise
+Sledding,Winter,Park;Mountain,Pair;Group,Low,Day,Winter sports;Family fun;Speed
+Ice skating,Winter,Lake;Town,Solo;Pair;Group,Medium,Any,Winter sports;Exercise;Romance
+Ice fishing,Winter,Lake,Solo;Pair,Low,Day,Fishing;Patience;Winter sports
+Fishing,Spring;Summer;Fall,Lake;Sea;River,Solo;Pair,Low,Any,Fishing;Patience;Nature
+Kayaking,Summer;Fall,Sea;Lake,Solo;Pair;Group,Medium,Day,Water sports;Adventure;Nature
+Canoeing,Summer;Fall,Lake;River,Pair;Group,Medium,Day,Water sports;Nature;Travel
+Sailing,Spring;Summer;Fall,Sea,Pair;Group,Medium,Day,Water sports;Travel;Adventure
+Sea swimming,Summer,Sea;Lake,Solo;Pair;Group,Medium,Day,Water sports;Exercise;Summer fun
+Winter bathing,Fall;Winter,Sea;Lake,Pair;Group,Low,Any,Water sports;Endurance;Wellbeing
+Camping,Spring;Summer;Fall,Forest;Mountain;Lake,Pair;Group,Low,Night,Nature;Adventure;Cooking
+Birdwatching,Spring;Summer;Fall;Winter,Forest;Lake;Sea,Solo;Pair,Low,Day,Animals;Nature;Patience
+Foraging,Summer;Fall,Forest,Solo;Pair,Low,Day,Nature;Cooking;Food
+Gardening,Spring;Summer;Fall,Home,Solo;Pair,Low,Day,Hobbies;Nature;Food
+Rock climbing,Spring;Summer;Fall,Mountain,Pair;Group,High,Day,Adventure;Exercise;Competition
+Orienteering,Spring;Summer;Fall,Forest,Solo;Pair,High,Day,Competition;Nature;Puzzles
+Geocaching,Spring;Summer;Fall;Winter,Forest;Town;Park,Solo;Pair;Group,Low,Day,Puzzles;Adventure;Family fun
+Disc golf,Spring;Summer;Fall,Park,Solo;Pair;Group,Low,Day,Competition;Games;Summer fun
+Football,Spring;Summer;Fall,Park,Group,High,Day,Team sports;Competition;Exercise
+Beach volleyball,Summer,Sea;Park,Group,High,Day,Team sports;Summer fun;Competition
+Picnicking,Spring;Summer,Park;Sea;Forest,Pair;Group,Low,Day,Food;Summer fun;Romance
+Outdoor photography,Spring;Summer;Fall;Winter,Forest;Mountain;Town;Sea,Solo;Pair,Low,Any,Art;Nature;Travel
+Stargazing,Fall;Winter,Countryside;Mountain,Solo;Pair,Low,Night,Space;Science;Romance
+Horse riding,Spring;Summer;Fall,Countryside;Forest,Solo;Pair;Group,Medium,Day,Animals;Adventure;Exercise

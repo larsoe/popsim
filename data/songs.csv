@@ -1,0 +1,501 @@
+Rank,Artist,Title,Decade,Genres,Moods
+1,Aretha Franklin,Respect,1960s,Soul,Empowering;Anthem;Danceable
+2,Public Enemy,Fight the Power,1980s,Hip-hop,Politics;Rebellious;Anthem
+3,Sam Cooke,A Change Is Gonna Come,1960s,Soul,Politics;Spiritual;Melancholy
+4,Bob Dylan,Like a Rolling Stone,1960s,Rock;Folk,Rebellious;Storytelling;Epic
+5,Nirvana,Smells Like Teen Spirit,1990s,Alternative,Rebellious;Anthem;Coming of age
+6,Marvin Gaye,What's Going On,1970s,Soul,Politics;Spiritual;Melancholy
+7,The Beatles,Strawberry Fields Forever,1960s,Rock,Psychedelic;Nostalgic;Dreamy
+8,Missy Elliott,Get Ur Freak On,2000s,Hip-hop,Danceable;Party
+9,Fleetwood Mac,Dreams,1970s,Rock,Heartbreak;Dreamy
+10,Outkast,Hey Ya!,2000s,Hip-hop;Pop,Feel-good;Danceable;Heartbreak
+11,The Beach Boys,God Only Knows,1960s,Pop,Romance;Dreamy
+12,Stevie Wonder,Superstition,1970s,Funk;Soul,Danceable;Feel-good
+13,The Rolling Stones,Gimme Shelter,1960s,Rock,Dark;Politics;Epic
+14,The Kinks,Waterloo Sunset,1960s,Rock,Nostalgic;Melancholy;Dreamy
+15,The Beatles,I Want to Hold Your Hand,1960s,Rock;Pop,Romance;Feel-good
+16,Beyoncé feat. Jay-Z,Crazy in Love,2000s,R&B;Pop,Romance;Danceable;Party
+17,Queen,Bohemian Rhapsody,1970s,Rock,Epic;Tragedy;Storytelling
+18,Prince and the Revolution,Purple Rain,1980s,Rock;Pop,Epic;Guitar hero;Spiritual
+19,John Lennon,Imagine,1970s,Pop;Rock,Politics;Spiritual;Dreamy
+20,Robyn,Dancing on My Own,2010s,Pop;Electronic,Heartbreak;Danceable;Late night
+21,Billie Holiday,Strange Fruit,1930s,Jazz,Politics;Tragedy;Dark
+22,The Ronettes,Be My Baby,1960s,Pop,Romance;Feel-good
+23,David Bowie,Heroes,1970s,Rock,Romance;Epic;Anthem
+24,The Beatles,A Day in the Life,1960s,Rock,Psychedelic;Epic;Storytelling
+25,Kanye West feat. Pusha T,Runaway,2010s,Hip-hop,Heartbreak;Epic;Dark
+26,Joni Mitchell,A Case of You,1970s,Folk,Heartbreak;Romance;Melancholy
+27,Bruce Springsteen,Born to Run,1970s,Rock,Road trip;Anthem;Rebellious
+28,Talking Heads,Once in a Lifetime,1980s,New wave,Danceable;Philosophy
+29,Dr. Dre feat. Snoop Doggy Dogg,Nuthin' but a 'G' Thang,1990s,Hip-hop,Party;Late night;Feel-good
+30,Lorde,Royals,2010s,Pop,Rebellious;Coming of age
+31,The Rolling Stones,(I Can't Get No) Satisfaction,1960s,Rock,Rebellious;Guitar hero;Anthem
+32,The Notorious B.I.G.,Juicy,1990s,Hip-hop,Storytelling;Feel-good;Coming of age
+33,Chuck Berry,Johnny B. Goode,1950s,Rock and roll,Storytelling;Guitar hero;Feel-good
+34,James Brown,Papa's Got a Brand New Bag,1960s,Funk,Danceable;Party
+35,Little Richard,Tutti-Frutti,1950s,Rock and roll,Party;Danceable;Rebellious
+36,The White Stripes,Seven Nation Army,2000s,Rock;Alternative,Anthem;Dark;Guitar hero
+37,Prince and the Revolution,When Doves Cry,1980s,Pop;Funk,Heartbreak;Dark;Danceable
+38,Otis Redding,(Sittin' On) the Dock of the Bay,1960s,Soul,Melancholy;Nostalgic
+39,Outkast,B.O.B.,2000s,Hip-hop,Politics;Party;Rebellious
+40,The Jimi Hendrix Experience,All Along the Watchtower,1960s,Rock,Guitar hero;Dark;Epic
+41,Joy Division,Love Will Tear Us Apart,1980s,Alternative;Punk,Heartbreak;Melancholy;Dark
+42,Bob Marley and the Wailers,Redemption Song,1980s,Reggae;Folk,Politics;Spiritual;Empowering
+43,The Temptations,My Girl,1960s,Soul,Romance;Feel-good
+44,Michael Jackson,Billie Jean,1980s,Pop,Danceable;Dark;Storytelling
+45,Kendrick Lamar,Alright,2010s,Hip-hop,Politics;Empowering;Anthem
+46,M.I.A.,Paper Planes,2000s,Hip-hop,Politics;Humour;Rebellious
+47,Elton John,Tiny Dancer,1970s,Rock;Pop,Romance;Road trip;Nostalgic
+48,Radiohead,Idioteque,2000s,Alternative;Electronic,Dark;Politics;Danceable
+49,Lauryn Hill,Doo Wop (That Thing),1990s,Hip-hop;R&B,Empowering;Feel-good
+50,Daddy Yankee feat. Glory,Gasolina,2000s,Latin,Party;Danceable;Sensual
+51,Dionne Warwick,Walk on By,1960s,Pop;Soul,Heartbreak;Melancholy
+52,Donna Summer,I Feel Love,1970s,Disco;Electronic,Danceable;Sensual;Late night
+53,The Beach Boys,Good Vibrations,1960s,Pop;Rock,Feel-good;Psychedelic;Romance
+54,Smokey Robinson and the Miracles,The Tracks of My Tears,1960s,Soul,Heartbreak;Melancholy
+55,Madonna,Like a Prayer,1980s,Pop,Spiritual;Danceable;Anthem
+56,Missy Elliott,Work It,2000s,Hip-hop,Party;Sensual;Humour
+57,Sly and the Family Stone,Family Affair,1970s,Funk,Melancholy;Dark
+58,The Band,The Weight,1960s,Rock;Folk,Storytelling;Spiritual;Road trip
+59,Grandmaster Flash and the Furious Five,The Message,1980s,Hip-hop,Politics;Storytelling;Dark
+60,Kate Bush,Running Up That Hill,1980s,Pop,Romance;Dreamy;Epic
+61,Led Zeppelin,Stairway to Heaven,1970s,Rock,Epic;Guitar hero;Spiritual
+62,U2,One,1990s,Rock,Heartbreak;Spiritual;Anthem
+63,Dolly Parton,Jolene,1970s,Country,Heartbreak;Storytelling
+64,Ramones,Blitzkrieg Bop,1970s,Punk,Rebellious;Party;Anthem
+65,"Earth, Wind, and Fire",September,1970s,Funk;Disco,Feel-good;Danceable;Nostalgic
+66,Simon and Garfunkel,Bridge Over Troubled Water,1970s,Folk;Pop,Spiritual;Epic
+67,Bob Dylan,Tangled Up in Blue,1970s,Folk;Rock,Storytelling;Heartbreak;Road trip
+68,Chic,Good Times,1970s,Disco,Party;Danceable;Feel-good
+69,Taylor Swift,All Too Well,2010s,Pop;Country,Heartbreak;Storytelling;Nostalgic
+70,Elvis Presley,Suspicious Minds,1960s,Rock,Heartbreak;Epic
+71,Tracy Chapman,Fast Car,1980s,Folk,Storytelling;Road trip;Melancholy
+72,The Beatles,Yesterday,1960s,Pop,Heartbreak;Nostalgic;Melancholy
+73,Beyoncé,Formation,2010s,R&B;Hip-hop,Empowering;Politics;Danceable
+74,Leonard Cohen,Hallelujah,1980s,Folk,Spiritual;Heartbreak;Melancholy
+75,Pulp,Common People,1990s,Alternative,Politics;Humour;Storytelling
+76,Johnny Cash,I Walk the Line,1950s,Country,Romance;Storytelling
+77,The Modern Lovers,Roadrunner,1970s,Punk;Rock,Road trip;Feel-good;Late night
+78,The Four Tops,Reach Out (I'll Be There),1960s,Soul,Romance;Empowering
+79,Amy Winehouse,Back to Black,2000s,Soul,Heartbreak;Dark;Melancholy
+80,Ray Charles,What'd I Say,1950s,Soul;Rock and roll,Party;Sensual;Danceable
+81,The Velvet Underground,I'm Waiting for the Man,1960s,Rock,Dark;Storytelling;Rebellious
+82,Adele,Rolling in the Deep,2010s,Pop;Soul,Heartbreak;Empowering;Anthem
+83,Bob Dylan,Desolation Row,1960s,Folk;Rock,Storytelling;Epic;Dark
+84,Al Green,Let's Stay Together,1970s,Soul,Romance;Sensual
+85,Prince,Kiss,1980s,Funk;Pop,Sensual;Danceable;Humour
+86,The Rolling Stones,Tumbling Dice,1970s,Rock,Party;Late night
+87,LCD Soundsystem,All My Friends,2000s,Electronic;Alternative,Nostalgic;Coming of age;Danceable
+88,Guns N' Roses,Sweet Child O' Mine,1980s,Rock,Romance;Guitar hero;Anthem
+89,The Beatles,Hey Jude,1960s,Rock,Anthem;Empowering;Epic
+90,Aretha Franklin,(You Make Me Feel Like) A Natural Woman,1960s,Soul,Romance;Spiritual;Sensual
+91,UGK feat. Outkast,Int'l Players Anthem (I Choose You),2000s,Hip-hop,Romance;Party;Humour
+92,Little Richard,"Good Golly, Miss Molly",1950s,Rock and roll,Party;Danceable
+93,Kelly Clarkson,Since U Been Gone,2000s,Pop,Heartbreak;Empowering;Anthem
+94,Whitney Houston,I Will Always Love You,1990s,Pop,Heartbreak;Romance;Epic
+95,Oasis,Wonderwall,1990s,Alternative,Romance;Anthem
+96,Jay-Z,99 Problems,2000s,Hip-hop,Storytelling;Rebellious;Humour
+97,Patti Smith,Gloria,1970s,Punk,Rebellious;Spiritual;Epic
+98,The Beatles,In My Life,1960s,Rock;Pop,Nostalgic;Romance;Melancholy
+99,Bee Gees,Stayin' Alive,1970s,Disco,Danceable;Party;Anthem
+100,Bob Dylan,Blowin' in the Wind,1960s,Folk,Politics;Philosophy
+101,Yeah Yeah Yeahs,Maps,2000s,Alternative,Romance;Heartbreak
+102,Chuck Berry,Maybellene,1950s,Rock and roll,Road trip;Storytelling;Guitar hero
+103,Alanis Morissette,You Oughta Know,1990s,Alternative,Heartbreak;Rebellious;Empowering
+104,The Jackson 5,I Want You Back,1960s,Soul;Pop,Romance;Feel-good;Danceable
+105,David Bowie,Life on Mars?,1970s,Rock,Dreamy;Epic;Coming of age
+106,The Rolling Stones,Sympathy for the Devil,1960s,Rock,Dark;Storytelling;Politics
+107,Wu-Tang Clan,C.R.E.A.M.,1990s,Hip-hop,Storytelling;Dark;Coming of age
+108,The Cure,Just Like Heaven,1980s,Alternative,Romance;Dreamy
+109,Sly and the Family Stone,Everyday People,1960s,Funk;Soul,Politics;Feel-good
+110,The Beatles,Something,1960s,Rock,Romance
+111,Bruce Springsteen,Thunder Road,1970s,Rock,Road trip;Romance;Epic
+112,R.E.M.,Losing My Religion,1990s,Alternative,Melancholy;Spiritual;Heartbreak
+113,Stevie Wonder,Higher Ground,1970s,Funk;Soul,Spiritual;Danceable;Empowering
+114,Britney Spears,Toxic,2000s,Pop,Sensual;Danceable;Dark
+115,Etta James,At Last,1960s,Soul;Jazz,Romance;Late night
+116,Rob Base and DJ E-Z Rock,It Takes Two,1980s,Hip-hop,Party;Danceable
+117,Aretha Franklin,I Say a Little Prayer,1960s,Soul,Romance;Spiritual
+118,Radiohead,Creep,1990s,Alternative,Melancholy;Heartbreak;Coming of age
+119,Marvin Gaye,I Heard It Through the Grapevine,1960s,Soul,Heartbreak;Dark
+120,X-Ray Spex,Oh Bondage! Up Yours!,1970s,Punk,Rebellious;Politics
+121,The Beatles,Let It Be,1970s,Rock,Spiritual;Anthem;Melancholy
+122,The Impressions,People Get Ready,1960s,Soul,Spiritual;Politics
+123,Talking Heads,This Must Be the Place (Naive Melody),1980s,New wave,Romance;Dreamy
+124,Buddy Holly,That'll Be the Day,1950s,Rock and roll,Romance;Feel-good
+125,Sex Pistols,Anarchy in the U.K.,1970s,Punk,Rebellious;Politics;Anthem
+126,George Michael,Freedom! '90,1990s,Pop,Rebellious;Empowering;Danceable
+127,TLC,Waterfalls,1990s,R&B,Storytelling;Dark;Politics
+128,Led Zeppelin,Whole Lotta Love,1960s,Rock,Sensual;Guitar hero;Psychedelic
+129,Drake feat. Majid Jordan,"Hold On, We're Going Home",2010s,Hip-hop;R&B,Romance;Late night
+130,Martha and the Vandellas,Dancing in the Street,1960s,Soul,Party;Danceable;Politics
+131,Ben E. King,Stand by Me,1960s,Soul,Romance;Feel-good
+132,Eric B. and Rakim,Paid in Full,1980s,Hip-hop,Storytelling;Coming of age
+133,Journey,Don't Stop Believin',1980s,Rock,Anthem;Feel-good;Romance
+134,Tina Turner,What's Love Got to Do With It,1980s,Pop,Heartbreak;Empowering
+135,The Beatles,She Loves You,1960s,Rock;Pop,Romance;Feel-good
+136,Otis Redding,Try a Little Tenderness,1960s,Soul,Romance;Epic;Sensual
+137,Ariana Grande,"Thank U, Next",2010s,Pop,Heartbreak;Empowering;Humour
+138,Blondie,Heart of Glass,1970s,New wave;Disco,Heartbreak;Danceable
+139,Madonna,Vogue,1990s,Pop;Electronic,Danceable;Empowering;Party
+140,Bob Marley and the Wailers,No Woman No Cry,1970s,Reggae,Spiritual;Nostalgic;Empowering
+141,Rod Stewart,Maggie May,1970s,Rock,Romance;Coming of age;Storytelling
+142,George Jones,He Stopped Loving Her Today,1980s,Country,Heartbreak;Tragedy;Storytelling
+143,The Clash,London Calling,1970s,Punk,Politics;Dark;Anthem
+144,The Rolling Stones,Jumpin' Jack Flash,1960s,Rock,Guitar hero;Rebellious
+145,Outkast,Ms. Jackson,2000s,Hip-hop,Heartbreak;Humour
+146,James Taylor,Fire and Rain,1970s,Folk,Melancholy;Tragedy;Nostalgic
+147,Fats Domino,Blueberry Hill,1950s,Rock and roll,Romance;Nostalgic
+148,Led Zeppelin,Kashmir,1970s,Rock,Epic;Psychedelic;Road trip
+149,Elton John,Rocket Man,1970s,Rock,Melancholy;Dreamy
+150,Green Day,Basket Case,1990s,Punk,Humour;Rebellious;Coming of age
+151,The Shirelles,Will You Love Me Tomorrow,1960s,Pop;Soul,Romance;Coming of age
+152,Creedence Clearwater Revival,Proud Mary,1960s,Rock,Road trip;Feel-good
+153,Rick James,Super Freak,1980s,Funk,Sensual;Party;Humour
+154,Howlin' Wolf,Spoonful,1960s,Blues,Sensual;Dark
+155,The Strokes,Last Nite,2000s,Alternative,Heartbreak;Late night
+156,The Kingsmen,Louie Louie,1960s,Rock,Party;Rebellious
+157,Sonic Youth,Teenage Riot,1980s,Alternative,Rebellious;Coming of age;Guitar hero
+158,The Meters,Cissy Strut,1960s,Funk,Danceable
+159,The Who,Baba O'Riley,1970s,Rock,Coming of age;Anthem;Epic
+160,R.E.M.,Nightswimming,1990s,Alternative,Nostalgic;Late night;Melancholy
+161,Madonna,Into the Groove,1980s,Pop,Danceable;Party
+162,Nick Drake,Pink Moon,1970s,Folk,Melancholy;Dreamy
+163,Fleetwood Mac,Landslide,1970s,Rock;Folk,Melancholy;Nostalgic;Philosophy
+164,Bob Dylan,Mr. Tambourine Man,1960s,Folk,Psychedelic;Dreamy;Late night
+165,Hank Williams,I'm So Lonesome I Could Cry,1940s,Country,Heartbreak;Melancholy;Late night
+166,Mott the Hoople,All the Young Dudes,1970s,Rock,Coming of age;Anthem;Rebellious
+167,Eminem,Lose Yourself,2000s,Hip-hop,Empowering;Anthem;Coming of age
+168,Dusty Springfield,Son of a Preacher Man,1960s,Soul;Pop,Romance;Sensual;Nostalgic
+169,Tom Petty and the Heartbreakers,American Girl,1970s,Rock,Romance;Road trip
+170,The Five Satins,In the Still of the Night,1950s,Soul,Romance;Late night
+171,Louis Armstrong,What a Wonderful World,1960s,Jazz,Feel-good;Spiritual
+172,Nina Simone,Mississippi Goddam,1960s,Jazz;Soul,Politics;Rebellious
+173,Television,Marquee Moon,1970s,Punk;Rock,Guitar hero;Epic;Late night
+174,R.E.M.,Radio Free Europe,1980s,Alternative,Feel-good;Rebellious
+175,The Flamingos,I Only Have Eyes for You,1950s,Soul,Romance;Dreamy
+176,The Kinks,You Really Got Me,1960s,Rock,Rebellious;Guitar hero;Sensual
+177,Van Halen,Jump,1980s,Rock,Feel-good;Party;Anthem
+178,Billie Eilish,Bad Guy,2010s,Pop,Dark;Humour
+179,Pink Floyd,Comfortably Numb,1970s,Rock,Psychedelic;Guitar hero;Melancholy
+180,Lou Reed,Walk on the Wild Side,1970s,Rock,Storytelling;Late night;Rebellious
+181,The Byrds,Eight Miles High,1960s,Rock,Psychedelic;Dreamy
+182,Simon and Garfunkel,The Sounds of Silence,1960s,Folk,Melancholy;Philosophy;Late night
+183,Stevie Wonder,You Are the Sunshine of My Life,1970s,Soul;Pop,Romance;Feel-good
+184,Sinéad O'Connor,Nothing Compares 2 U,1990s,Pop,Heartbreak;Melancholy
+185,Michael Jackson,Beat It,1980s,Pop;Rock,Guitar hero;Danceable;Rebellious
+186,The Staple Singers,I'll Take You There,1970s,Soul,Spiritual;Feel-good
+187,Bob Dylan,Subterranean Homesick Blues,1960s,Folk;Rock,Rebellious;Politics;Humour
+188,The Jimi Hendrix Experience,Little Wing,1960s,Rock,Dreamy;Guitar hero;Romance
+189,David Bowie,Space Oddity,1960s,Rock,Storytelling;Tragedy;Dreamy
+190,N.W.A,Fuck tha Police,1980s,Hip-hop,Politics;Rebellious
+191,Bobbie Gentry,Ode to Billie Joe,1960s,Country;Folk,Storytelling;Tragedy
+192,Geto Boys,Mind Playing Tricks on Me,1990s,Hip-hop,Dark;Storytelling
+193,The Rolling Stones,Wild Horses,1970s,Rock,Romance;Melancholy
+194,PJ Harvey,Rid of Me,1990s,Alternative,Dark;Sensual;Rebellious
+195,Patsy Cline,Crazy,1960s,Country,Heartbreak;Melancholy
+196,James Brown,Get Up (I Feel Like Being A) Sex Machine,1970s,Funk,Danceable;Party;Sensual
+197,Ann Peebles,I Can't Stand the Rain,1970s,Soul,Heartbreak;Melancholy
+198,Marvin Gaye,Sexual Healing,1980s,R&B,Sensual;Late night
+199,Aerosmith,Dream On,1970s,Rock,Epic;Coming of age;Anthem
+200,David Bowie,Changes,1970s,Rock,Coming of age;Rebellious
+201,Johnny Cash,Ring of Fire,1960s,Country,Romance
+202,Elton John,Your Song,1970s,Pop;Rock,Romance;Feel-good
+203,Stevie Wonder,"Signed, Sealed, Delivered I'm Yours",1970s,Soul,Romance;Feel-good;Danceable
+204,David Bowie,Young Americans,1970s,Soul;Rock,Storytelling;Politics
+205,Britney Spears,...Baby One More Time,1990s,Pop,Heartbreak;Danceable;Coming of age
+206,Glen Campbell,Wichita Lineman,1960s,Country,Melancholy;Romance;Road trip
+207,Rage Against the Machine,Killing in the Name,1990s,Metal;Hip-hop,Politics;Rebellious;Anthem
+208,Hole,Doll Parts,1990s,Alternative;Punk,Heartbreak;Dark;Melancholy
+209,Don Henley,The Boys of Summer,1980s,Rock,Nostalgic;Heartbreak;Road trip
+210,Funkadelic,One Nation Under a Groove,1970s,Funk,Danceable;Party;Politics
+211,U2,With or Without You,1980s,Rock,Heartbreak;Romance;Epic
+212,Boston,More Than a Feeling,1970s,Rock,Nostalgic;Guitar hero;Anthem
+213,The Rolling Stones,"Paint It, Black",1960s,Rock,Dark;Tragedy
+214,Steely Dan,Deacon Blues,1970s,Rock;Jazz,Storytelling;Melancholy;Late night
+215,Mobb Deep,"Shook Ones, Pt. II",1990s,Hip-hop,Dark;Storytelling
+216,Elvis Presley,Jailhouse Rock,1950s,Rock and roll,Party;Danceable;Humour
+217,Stevie Nicks,Edge of Seventeen,1980s,Rock,Tragedy;Coming of age;Dreamy
+218,Wilson Pickett,In the Midnight Hour,1960s,Soul,Romance;Late night;Danceable
+219,Tom Petty,Free Fallin',1980s,Rock,Road trip;Heartbreak;Nostalgic
+220,New Order,Bizarre Love Triangle,1980s,Electronic;New wave,Romance;Danceable;Melancholy
+221,Ike and Tina Turner,"River Deep, Mountain High",1960s,Soul,Romance;Epic
+222,"Crosby, Stills, and Nash",Suite: Judy Blue Eyes,1960s,Folk;Rock,Heartbreak;Epic
+223,Eminem feat. Dido,Stan,2000s,Hip-hop,Storytelling;Tragedy;Dark
+224,Derek and the Dominos,Layla,1970s,Rock,Heartbreak;Guitar hero;Epic
+225,Joni Mitchell,Both Sides Now,1960s,Folk,Philosophy;Nostalgic;Melancholy
+226,The Smiths,There Is a Light That Never Goes Out,1980s,Alternative,Romance;Melancholy;Dark
+227,Creedence Clearwater Revival,Fortunate Son,1960s,Rock,Politics;Rebellious
+228,Beyoncé,Single Ladies (Put a Ring On It),2000s,R&B;Pop,Empowering;Danceable;Party
+229,Woody Guthrie,This Land Is Your Land,1940s,Folk,Politics;Road trip;Anthem
+230,The Byrds,Mr. Tambourine Man,1960s,Folk;Rock,Psychedelic;Dreamy
+231,Whitney Houston,I Wanna Dance With Somebody (Who Loves Me),1980s,Pop,Danceable;Feel-good;Romance
+232,The Who,My Generation,1960s,Rock,Rebellious;Coming of age;Anthem
+233,Deee-Lite,Groove Is in the Heart,1990s,Electronic;Funk,Danceable;Feel-good;Party
+234,The Supremes,You Keep Me Hangin' On,1960s,Soul,Heartbreak;Danceable
+235,New Order,Blue Monday,1980s,Electronic;New wave,Danceable;Late night;Melancholy
+236,Bill Withers,Lean on Me,1970s,Soul,Feel-good;Spiritual;Empowering
+237,Hank Williams,Your Cheatin' Heart,1950s,Country,Heartbreak
+238,Aaliyah,Are You That Somebody?,1990s,R&B,Romance;Sensual;Late night
+239,Big Star,September Gurls,1970s,Rock,Romance;Heartbreak;Nostalgic
+240,Backstreet Boys,I Want It That Way,1990s,Pop,Heartbreak;Romance
+241,Digital Underground,The Humpty Dance,1990s,Hip-hop,Humour;Party;Danceable
+242,Jerry Lee Lewis,Great Balls of Fire,1950s,Rock and roll,Sensual;Party;Rebellious
+243,The Beatles,Eleanor Rigby,1960s,Pop;Rock,Melancholy;Storytelling;Tragedy
+244,Pavement,Summer Babe (Winter Version),1990s,Alternative,Romance;Nostalgic
+245,Beastie Boys,Sabotage,1990s,Hip-hop;Rock,Rebellious;Party;Humour
+246,Faces,Ooh La La,1970s,Rock,Nostalgic;Coming of age;Philosophy
+247,Joni Mitchell,River,1970s,Folk,Heartbreak;Melancholy;Nostalgic
+248,N.W.A,Straight Outta Compton,1980s,Hip-hop,Rebellious;Dark;Politics
+249,Joan Jett,Bad Reputation,1980s,Punk;Rock,Rebellious;Empowering;Anthem
+250,The Jimi Hendrix Experience,Purple Haze,1960s,Rock,Psychedelic;Guitar hero
+251,Gloria Gaynor,I Will Survive,1970s,Disco,Empowering;Heartbreak;Danceable
+252,Parliament,Flash Light,1970s,Funk,Danceable;Party
+253,Willie Nelson,Blue Eyes Crying in the Rain,1970s,Country,Heartbreak;Melancholy;Nostalgic
+254,The Supremes,Stop! In the Name of Love,1960s,Soul,Heartbreak;Danceable
+255,Loretta Lynn,Coal Miner's Daughter,1970s,Country,Storytelling;Nostalgic;Empowering
+256,Metallica,Master of Puppets,1980s,Metal,Dark;Epic;Guitar hero
+257,Martha Reeves and the Vandellas,Heat Wave,1960s,Soul,Romance;Danceable
+258,Gil Scott-Heron,The Revolution Will Not Be Televised,1970s,Soul;Jazz,Politics;Humour;Rebellious
+259,Neil Young,Heart of Gold,1970s,Folk;Rock,Melancholy;Romance
+260,The Wailers,"Get Up, Stand Up",1970s,Reggae,Politics;Empowering;Spiritual
+261,Curtis Mayfield,Pusherman,1970s,Soul;Funk,Dark;Storytelling;Politics
+262,Paul Simon,American Tune,1970s,Folk,Politics;Melancholy;Spiritual
+263,Dolly Parton,Coat of Many Colors,1970s,Country,Storytelling;Nostalgic;Coming of age
+264,Marvin Gaye,Let's Get It On,1970s,Soul,Sensual;Romance;Late night
+265,The Replacements,Left of the Dial,1980s,Alternative,Nostalgic;Romance;Road trip
+266,Augustus Pablo,King Tubby Meets the Rockers Uptown,1970s,Reggae,Dreamy;Late night
+267,Drake feat. Rihanna,Take Care,2010s,Hip-hop,Romance;Heartbreak;Late night
+268,The Isley Brothers,Shout (Parts 1 and 2),1950s,Soul,Party;Danceable;Spiritual
+269,The Righteous Brothers,Unchained Melody,1960s,Pop,Romance;Epic
+270,Nine Inch Nails,Closer,1990s,Alternative;Electronic,Sensual;Dark
+271,Procol Harum,A Whiter Shade of Pale,1960s,Rock,Psychedelic;Dreamy;Melancholy
+272,Thin Lizzy,The Boys Are Back in Town,1970s,Rock,Party;Feel-good;Nostalgic
+273,Roberta Flack,Killing Me Softly With His Song,1970s,Soul,Romance;Melancholy
+274,Al Green,Love and Happiness,1970s,Soul,Romance;Spiritual
+275,Randy Newman,Sail Away,1970s,Pop,Politics;Humour;Storytelling
+276,Buzzcocks,Ever Fallen in Love (With Someone You Shouldn't've),1970s,Punk,Heartbreak;Romance
+277,Bo Diddley,Bo Diddley,1950s,Rock and roll,Danceable;Humour
+278,Toots and the Maytals,Pressure Drop,1960s,Reggae,Rebellious;Danceable
+279,Radiohead,Karma Police,1990s,Alternative,Dark;Melancholy;Philosophy
+280,The Beatles,Penny Lane,1960s,Rock;Pop,Nostalgic;Feel-good;Storytelling
+281,Clipse,Grindin',2000s,Hip-hop,Dark;Storytelling
+282,INXS,Never Tear Us Apart,1980s,Rock,Romance;Epic
+283,Ray Charles,Georgia on My Mind,1960s,Soul,Romance;Nostalgic;Melancholy
+284,Leonard Cohen,Suzanne,1960s,Folk,Romance;Spiritual;Dreamy
+285,Destiny's Child,Say My Name,2000s,R&B,Heartbreak;Danceable
+286,ABBA,Dancing Queen,1970s,Pop;Disco,Danceable;Feel-good;Coming of age
+287,AC/DC,You Shook Me All Night Long,1980s,Rock,Party;Sensual;Guitar hero
+288,The Funky 4 + 1,That's the Joint,1980s,Hip-hop,Party;Feel-good
+289,Bruce Springsteen,Atlantic City,1980s,Folk;Rock,Storytelling;Dark;Romance
+290,Usher feat. Lil Jon and Ludacris,Yeah!,2000s,R&B,Party;Danceable;Sensual
+291,Phil Collins,In the Air Tonight,1980s,Pop;Rock,Dark;Late night;Epic
+292,A Tribe Called Quest,Can I Kick It?,1990s,Hip-hop,Feel-good;Humour
+293,Alice Cooper,School's Out,1970s,Rock,Rebellious;Party;Coming of age
+294,The Velvet Underground,Sweet Jane,1970s,Rock,Storytelling;Feel-good
+295,The Who,Won't Get Fooled Again,1970s,Rock,Politics;Epic;Anthem
+296,Bikini Kill,Rebel Girl,1990s,Punk,Empowering;Rebellious;Anthem
+297,The Beach Boys,Wouldn't It Be Nice,1960s,Pop,Romance;Coming of age;Dreamy
+298,Bruce Springsteen,Jungleland,1970s,Rock,Epic;Storytelling;Tragedy
+299,Screamin' Jay Hawkins,I Put a Spell on You,1950s,Blues;Rock and roll,Dark;Romance
+300,The B-52's,Rock Lobster,1970s,New wave,Humour;Party;Danceable
+301,Bob Seger,Night Moves,1970s,Rock,Nostalgic;Coming of age;Sensual
+302,Pink Floyd,Wish You Were Here,1970s,Rock,Melancholy;Nostalgic;Philosophy
+303,TLC,No Scrubs,1990s,R&B,Empowering;Humour
+304,Kraftwerk,Trans-Europe Express,1970s,Electronic,Road trip;Dreamy
+305,The Police,Every Breath You Take,1980s,Rock,Dark;Romance
+306,Aretha Franklin,Chain of Fools,1960s,Soul,Heartbreak;Empowering
+307,Gnarls Barkley,Crazy,2000s,Soul;Pop,Dark;Philosophy;Danceable
+308,Liz Phair,Divorce Song,1990s,Alternative,Heartbreak;Storytelling
+309,Bill Withers,Ain't No Sunshine,1970s,Soul,Heartbreak;Melancholy
+310,The Doors,Light My Fire,1960s,Rock,Sensual;Psychedelic
+311,The Eagles,Hotel California,1970s,Rock,Dark;Storytelling;Guitar hero
+312,Isaac Hayes,Walk on By,1960s,Soul,Heartbreak;Epic;Psychedelic
+313,Smokey Robinson and the Miracles,The Tears of a Clown,1970s,Soul,Heartbreak;Humour
+314,The Stooges,I Wanna Be Your Dog,1960s,Punk,Rebellious;Sensual;Dark
+315,John Coltrane,Pt. 1-Acknowledgement,1960s,Jazz,Spiritual;Epic
+316,The Shangri-Las,Leader of the Pack,1960s,Pop,Tragedy;Storytelling;Romance
+317,Bob Dylan,Visions of Johanna,1960s,Folk;Rock,Late night;Dreamy;Storytelling
+318,Big Mama Thornton,Hound Dog,1950s,Blues,Rebellious;Humour;Empowering
+319,Tears for Fears,Everybody Wants to Rule the World,1980s,New wave;Pop,Politics;Feel-good
+320,2Pac,California Love,1990s,Hip-hop,Party;Feel-good
+321,U2,I Still Haven't Found What I'm Looking For,1980s,Rock,Spiritual;Anthem
+322,Neil Young,After the Gold Rush,1970s,Folk;Rock,Dreamy;Politics;Nostalgic
+323,Everly Brothers,All I Have to Do Is Dream,1950s,Rock and roll,Romance;Dreamy
+324,Billy Joel,Scenes From an Italian Restaurant,1970s,Pop;Rock,Storytelling;Nostalgic;Epic
+325,Iggy Pop,Lust for Life,1970s,Punk;Rock,Rebellious;Party;Feel-good
+326,Rilo Kiley,Portions for Foxes,2000s,Alternative,Heartbreak;Rebellious
+327,Mary J. Blige,Real Love,1990s,R&B,Romance;Danceable
+328,Red Hot Chili Peppers,Under the Bridge,1990s,Alternative,Melancholy;Dark;Nostalgic
+329,Bad Bunny,Safaera,2020s,Latin,Party;Sensual;Danceable
+330,The Notorious B.I.G.,Big Poppa,1990s,Hip-hop,Party;Late night;Sensual
+331,The Marvelettes,Please Mr. Postman,1960s,Soul,Romance;Danceable
+332,Rihanna feat. Jay-Z,Umbrella,2000s,Pop,Romance;Danceable
+333,The Temptations,Papa Was a Rollin' Stone,1970s,Soul;Funk,Storytelling;Dark;Epic
+334,The Grateful Dead,Ripple,1970s,Folk;Rock,Spiritual;Dreamy;Philosophy
+335,Marshall Jefferson,Move Your Body (The House Music Anthem),1980s,Electronic,Danceable;Party
+336,Hall and Oates,She's Gone,1970s,Pop;Soul,Heartbreak
+337,Cher,Believe,1990s,Pop;Electronic,Heartbreak;Empowering;Danceable
+338,Black Sabbath,Paranoid,1970s,Metal,Dark;Guitar hero
+339,Prince,1999,1980s,Funk,Party;Danceable;Politics
+340,The Clash,(White Man) in Hammersmith Palais,1970s,Punk;Reggae,Politics;Storytelling
+341,The Monkees,I'm a Believer,1960s,Pop,Romance;Feel-good
+342,Chuck Berry,Promised Land,1960s,Rock and roll,Road trip;Storytelling
+343,The Doobie Brothers,What a Fool Believes,1970s,Rock,Heartbreak;Nostalgic
+344,Black Sabbath,Iron Man,1970s,Metal,Dark;Storytelling;Guitar hero
+345,Carole King,It's Too Late,1970s,Pop,Heartbreak;Melancholy
+346,BTS,Dynamite,2020s,Pop,Feel-good;Danceable
+347,Elvis Presley,Heartbreak Hotel,1950s,Rock and roll,Heartbreak;Melancholy
+348,Roxy Music,Virginia Plain,1970s,Rock,Rebellious;Humour
+349,The Zombies,Time of the Season,1960s,Rock,Sensual;Psychedelic
+350,John Prine,Angel From Montgomery,1970s,Folk;Country,Melancholy;Storytelling
+351,Jorge Ben,Ponta de Lança Africano (Umbabarauma),1970s,Latin,Danceable;Feel-good
+352,Ice Cube,It Was a Good Day,1990s,Hip-hop,Feel-good;Storytelling
+353,Eurythmics,Sweet Dreams (Are Made of This),1980s,New wave;Electronic,Dark;Danceable;Philosophy
+354,Michael Jackson,Rock With You,1970s,Disco;Pop,Romance;Danceable
+355,Thelma Houston,Don't Leave Me This Way,1970s,Disco,Heartbreak;Danceable
+356,Cheap Trick,Surrender,1970s,Rock,Humour;Coming of age;Anthem
+357,Taylor Swift,Blank Space,2010s,Pop,Humour;Romance;Heartbreak
+358,Patti Smith,Because the Night,1970s,Punk;Rock,Romance;Sensual;Late night
+359,Fugees,Killing Me Softly With His Song,1990s,Hip-hop,Romance;Melancholy
+360,Prince,Little Red Corvette,1980s,Pop,Sensual;Romance
+361,Jimmy Cliff,The Harder They Come,1970s,Reggae,Rebellious;Empowering
+362,Kacey Musgraves,Merry Go 'Round,2010s,Country,Melancholy;Storytelling;Nostalgic
+363,Bob Marley and the Wailers,Could You Be Loved,1980s,Reggae,Danceable;Spiritual;Feel-good
+364,The Grateful Dead,Box of Rain,1970s,Rock,Spiritual;Melancholy;Philosophy
+365,Sex Pistols,God Save the Queen,1970s,Punk,Rebellious;Politics;Anthem
+366,The Crystals,Da Doo Ron Ron,1960s,Pop,Romance;Feel-good
+367,Frank Ocean,Thinkin Bout You,2010s,R&B,Romance;Late night;Dreamy
+368,Soundgarden,Black Hole Sun,1990s,Alternative,Dark;Psychedelic
+369,The Cars,Just What I Needed,1970s,New wave,Romance;Humour
+370,Buddy Holly,Peggy Sue,1950s,Rock and roll,Romance;Feel-good
+371,Elton John,Bennie and the Jets,1970s,Rock,Party;Humour
+372,Bonnie Raitt,I Can't Make You Love Me,1990s,Pop,Heartbreak;Melancholy;Late night
+373,Drake,Hotline Bling,2010s,Hip-hop,Heartbreak;Late night;Danceable
+374,William DeVaughn,Be Thankful for What You Got,1970s,Soul,Feel-good;Spiritual
+375,The Drifters,Up on the Roof,1960s,Soul,Dreamy;Feel-good
+376,Merle Haggard,Mama Tried,1960s,Country,Storytelling;Rebellious
+377,The Cure,Pictures of You,1980s,Alternative,Heartbreak;Melancholy;Nostalgic
+378,The Killers,Mr. Brightside,2000s,Alternative,Heartbreak;Anthem
+379,D'Angelo,Untitled (How Does It Feel),2000s,R&B,Sensual;Late night
+380,Fountains of Wayne,Radiation Vibe,1990s,Alternative,Humour;Feel-good
+381,The Slits,Typical Girls,1970s,Punk,Politics;Humour;Empowering
+382,Fiona Apple,Paper Bag,1990s,Alternative,Heartbreak;Humour
+383,Childish Gambino,Redbone,2010s,R&B;Funk,Party;Danceable;Feel-good
+384,"Cardi B, J Balvin, and Bad Bunny",I Like It,2010s,Latin;Hip-hop,Sensual;Romance
+385,Diana Ross,I'm Coming Out,1980s,Disco,Empowering;Danceable;Anthem
+386,The Kinks,Lola,1970s,Rock,Romance;Humour;Storytelling
+387,New York Dolls,Personality Crisis,1970s,Punk,Rebellious;Party
+388,DMX,Party Up (Up in Here),1990s,Hip-hop,Party;Rebellious
+389,Pretenders,Brass in Pocket,1970s,New wave,Romance;Empowering
+390,Metallica,Enter Sandman,1990s,Metal,Dark;Guitar hero;Anthem
+391,Eric Church,Springsteen,2010s,Country,Nostalgic;Romance;Coming of age
+392,Coldplay,Fix You,2000s,Alternative,Melancholy;Empowering;Spiritual
+393,James Brown,Say It Loud (I'm Black and I'm Proud),1960s,Funk,Politics;Empowering;Danceable
+394,Jeff Buckley,Grace,1990s,Alternative,Romance;Epic;Spiritual
+395,Afrika Bambaataa and the Soulsonic Force,Planet Rock,1980s,Hip-hop;Electronic,Danceable;Party
+396,Elvis Costello,Alison,1970s,New wave,Heartbreak;Melancholy
+397,Public Enemy,Bring the Noise,1980s,Hip-hop,Politics;Rebellious
+398,Duran Duran,Hungry Like the Wolf,1980s,New wave,Sensual;Danceable
+399,Sylvester,You Make Me Feel (Mighty Real),1970s,Disco,Danceable;Empowering;Sensual
+400,David Bowie,Station to Station,1970s,Rock,Epic;Psychedelic;Dark
+401,Fleetwood Mac,Go Your Own Way,1970s,Rock,Heartbreak;Anthem
+402,Bill Withers,Lovely Day,1970s,Soul,Feel-good;Romance
+403,Rufus and Chaka Khan,Ain't Nobody,1980s,R&B,Romance;Danceable
+404,Kiss,Rock and Roll All Nite,1970s,Rock,Party;Anthem
+405,Selena,Amor Prohibido,1990s,Latin,Romance;Storytelling
+406,Run-DMC,Sucker MC's,1980s,Hip-hop,Rebellious;Humour
+407,Lynyrd Skynyrd,Free Bird,1970s,Rock,Epic;Guitar hero;Road trip
+408,Cat Stevens/Yusuf,Father and Son,1970s,Folk,Coming of age;Storytelling;Philosophy
+409,Foo Fighters,Everlong,1990s,Alternative,Romance;Guitar hero;Anthem
+410,Allman Brothers Band,Whipping Post,1960s,Rock;Blues,Heartbreak;Guitar hero;Epic
+411,Wilco,Heavy Metal Drummer,2000s,Alternative,Nostalgic;Coming of age
+412,Neneh Cherry,Buffalo Stance,1980s,Pop;Hip-hop,Empowering;Danceable
+413,Them,Gloria,1960s,Rock,Romance;Party;Rebellious
+414,Blondie,Dreaming,1970s,New wave,Dreamy;Romance;Feel-good
+415,Depeche Mode,Enjoy the Silence,1990s,Electronic,Melancholy;Romance;Philosophy
+416,Pearl Jam,Alive,1990s,Alternative,Dark;Anthem;Coming of age
+417,Mark Ronson feat. Bruno Mars,Uptown Funk,2010s,Funk;Pop,Party;Danceable;Feel-good
+418,Booker T. and the MGs,Green Onions,1960s,Soul,Late night;Danceable
+419,Mariah Carey,Fantasy,1990s,Pop,Romance;Dreamy;Danceable
+420,The Mamas and the Papas,California Dreamin',1960s,Folk,Nostalgic;Dreamy;Road trip
+421,The Smiths,How Soon Is Now?,1980s,Alternative,Melancholy;Late night;Dark
+422,"Craig Mack feat. Notorious B.I.G., LL Cool J, Busta Rhymes, Rampage",Flava in Ya Ear (Remix),1990s,Hip-hop,Party;Rebellious
+423,Fiona Apple,Criminal,1990s,Alternative,Sensual;Dark
+424,Blackstreet feat. Dr. Dre and Queen Pen,No Diggity,1990s,R&B,Sensual;Late night;Party
+425,Muddy Waters,Mannish Boy,1950s,Blues,Rebellious;Sensual;Empowering
+426,Nicki Minaj,Super Bass,2010s,Hip-hop,Romance;Humour;Party
+427,Sugarhill Gang,Rapper's Delight,1970s,Hip-hop,Party;Humour;Feel-good
+428,Harry Styles,Sign of the Times,2010s,Pop,Epic;Melancholy;Philosophy
+429,Queen and David Bowie,Under Pressure,1980s,Rock,Epic;Empowering;Philosophy
+430,Pete Rock and CL Smooth,They Reminisce Over You,1990s,Hip-hop,Nostalgic;Storytelling
+431,Prince,Adore,1980s,R&B,Romance;Sensual
+432,Eddie Cochran,Summertime Blues,1950s,Rock and roll,Rebellious;Humour;Coming of age
+433,Pet Shop Boys,West End Girls,1980s,Pop;Electronic,Late night;Dark;Politics
+434,Ramones,Sheena Is a Punk Rocker,1970s,Punk,Rebellious;Feel-good;Party
+435,Rush,Limelight,1980s,Rock,Philosophy;Guitar hero
+436,Carly Rae Jepsen,Call Me Maybe,2010s,Pop,Romance;Feel-good;Danceable
+437,Lucinda Williams,Passionate Kisses,1980s,Country,Romance;Empowering
+438,Megan Thee Stallion feat. Beyoncé,Savage (Remix),2020s,Hip-hop,Empowering;Party;Danceable
+439,Celia Cruz,La Vida Es un Carnaval,1990s,Latin,Feel-good;Danceable;Empowering
+440,Alicia Keys,If I Ain't Got You,2000s,R&B,Romance;Philosophy
+441,Miranda Lambert,The House That Built Me,2010s,Country,Nostalgic;Melancholy;Storytelling
+442,Motörhead,Ace of Spades,1980s,Metal,Rebellious;Party;Dark
+443,Fall Out Boy,"Sugar, We're Goin Down",2000s,Alternative,Heartbreak;Anthem
+444,50 Cent,In Da Club,2000s,Hip-hop,Party;Danceable
+445,T. Rex,Cosmic Dancer,1970s,Rock,Dreamy;Melancholy;Philosophy
+446,Bruce Springsteen,Rosalita (Come Out Tonight),1970s,Rock,Romance;Party;Epic
+447,The Beatles,Help!,1960s,Rock,Melancholy;Coming of age
+448,Erykah Badu,Tyrone,1990s,R&B,Heartbreak;Humour
+449,Blue Öyster Cult,(Don't Fear) The Reaper,1970s,Rock,Romance;Dark;Guitar hero
+450,Neil Young,Powderfinger,1970s,Rock,Storytelling;Tragedy;Guitar hero
+451,Migos feat. Lil Uzi Vert,Bad and Boujee,2010s,Hip-hop,Party;Late night
+452,Toto,Africa,1980s,Rock,Romance;Dreamy;Road trip
+453,Missy Elliott,The Rain (Supa Dupa Fly),1990s,Hip-hop,Dreamy;Danceable
+454,Sister Nancy,Bam Bam,1980s,Reggae,Danceable;Rebellious
+455,Jefferson Airplane,White Rabbit,1960s,Rock,Psychedelic;Dark;Rebellious
+456,Lana Del Rey,Summertime Sadness,2010s,Pop,Melancholy;Heartbreak;Dreamy
+457,Bon Jovi,Livin' on a Prayer,1980s,Rock,Anthem;Romance;Storytelling
+458,Beck,Loser,1990s,Alternative,Humour;Melancholy
+459,Sade,No Ordinary Love,1990s,R&B,Romance;Heartbreak;Sensual
+460,Steel Pulse,Ku Klux Klan,1970s,Reggae,Politics;Dark
+461,Roy Orbison,Crying,1960s,Rock and roll,Heartbreak;Melancholy
+462,Van Morrison,Into the Mystic,1970s,Rock,Spiritual;Romance;Dreamy
+463,John Lee Hooker,Boom Boom,1960s,Blues,Sensual;Danceable
+464,Joni Mitchell,Help Me,1970s,Folk,Romance;Heartbreak
+465,Daft Punk feat. Pharrell Williams,Get Lucky,2010s,Electronic;Disco,Danceable;Party;Late night
+466,Luther Vandross,Never Too Much,1980s,R&B,Romance;Danceable;Feel-good
+467,Nirvana,Come as You Are,1990s,Alternative,Dark;Philosophy
+468,Mazzy Star,Fade Into You,1990s,Alternative,Dreamy;Melancholy;Heartbreak
+469,Dixie Chicks,Goodbye Earl,2000s,Country,Storytelling;Humour;Empowering
+470,Gladys Knight and the Pips,Midnight Train to Georgia,1970s,Soul,Romance;Road trip;Melancholy
+471,The Animals,The House of the Rising Sun,1960s,Rock,Storytelling;Dark;Tragedy
+472,Peter Gabriel,Solsbury Hill,1970s,Rock,Spiritual;Philosophy;Feel-good
+473,Tammy Wynette,Stand by Your Man,1960s,Country,Romance
+474,Curtis Mayfield,Move On Up,1970s,Soul,Empowering;Feel-good;Politics
+475,Janet Jackson,Rhythm Nation,1980s,Pop,Politics;Danceable;Empowering
+476,Kris Kristofferson,Sunday Mornin' Comin' Down,1970s,Country,Melancholy;Storytelling
+477,The Go-Go's,Our Lips Are Sealed,1980s,New wave,Romance;Feel-good
+478,Juvenile feat. Lil Wayne and Mannie Fresh,Back That Azz Up,1990s,Hip-hop,Party;Sensual;Danceable
+479,Santana,Oye Como Va,1970s,Latin;Rock,Danceable;Guitar hero;Party
+480,Biz Markie,Just a Friend,1980s,Hip-hop,Humour;Heartbreak
+481,Robert Johnson,Cross Road Blues,1930s,Blues,Spiritual;Dark;Road trip
+482,Lady Gaga,Bad Romance,2000s,Pop,Dark;Danceable;Romance
+483,The Four Tops,"I Can't Help Myself (Sugar Pie, Honey Bunch)",1960s,Soul,Romance;Feel-good
+484,Weezer,Buddy Holly,1990s,Alternative,Humour;Romance;Nostalgic
+485,Azealia Banks,212,2010s,Hip-hop,Rebellious;Humour;Party
+486,Lil Wayne,A Milli,2000s,Hip-hop,Rebellious;Party
+487,Solange,Cranes in the Sky,2010s,R&B,Melancholy;Philosophy
+488,The Weeknd,House of Balloons,2010s,R&B,Dark;Late night;Party
+489,The Breeders,Cannonball,1990s,Alternative,Feel-good;Rebellious
+490,Lil Nas X,Old Town Road,2010s,Hip-hop;Country,Humour;Road trip;Feel-good
+491,Guns N' Roses,Welcome to the Jungle,1980s,Rock,Dark;Rebellious;Guitar hero
+492,Miles Davis,So What,1950s,Jazz,Late night;Dreamy
+493,Pixies,Where Is My Mind?,1980s,Alternative,Dreamy;Dark
+494,Cyndi Lauper,Time After Time,1980s,Pop,Romance;Nostalgic
+495,Carly Simon,You're So Vain,1970s,Pop,Humour;Heartbreak
+496,Harry Nilsson,Without You,1970s,Pop,Heartbreak;Epic
+497,Lizzo,Truth Hurts,2010s,Pop,Empowering;Humour;Heartbreak
+498,Townes Van Zandt,Pancho and Lefty,1970s,Folk;Country,Storytelling;Tragedy;Melancholy
+499,The Supremes,Baby Love,1960s,Soul,Heartbreak;Romance
+500,Kanye West,Stronger,2000s,Hip-hop,Empowering;Party;Anthem

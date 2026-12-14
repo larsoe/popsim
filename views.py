@@ -1,0 +1,863 @@
+"""
+views.py - Extra views in the pygame window (they replace the map area;
+the side panel stays).
+
+    NetworkView  who knows whom: friends pull together, so circles of friends
+                 form clusters. Green = friends, pink = couples, red = dislike.
+    ChartsView   how the town changes day by day: friendships, dislikes,
+                 couples, mood, conversations, bus rides, popular places,
+                 the town's favourite topics.
+    DiaryView    the selected person's last week, day by day.
+"""
+
+import math
+import random
+from collections import Counter
+
+import numpy as np
+import pygame
+
+from town import MAP_W, MAP_H
+
+BG = (250, 250, 247)
+TEXT = (40, 40, 45)
+DIM = (120, 120, 130)
+ROLE_COLOURS = {"worker": (235, 140, 40), "student": (130, 80, 210),
+                "retired": (120, 120, 120), "unemployed": (160, 110, 70)}
+
+
+class NetworkView:
+    """Force-directed graph of relationships.
+
+    The layout is recalculated every UPDATE_TICKS of game time (6 hours) and
+    whenever the view is opened. People then glide to their new places over
+    about a second and stay still until the next update, so the picture is
+    calm. Lines are refreshed at the same moments."""
+
+    UPDATE_TICKS = 36            # 6 game hours
+    GLIDE_MS = 1000
+    ITERATIONS = 80              # per 6-hour update (the first layout gets 500)
+
+    def __init__(self, world, fonts):
+        self.world = world
+        self.f_small, self.f, self.f_mid = fonts
+        self.layout = {}         # id -> np.array([x, y]) (where the layout settled)
+        self.start = {}          # positions when the glide began
+        self.shown = {}          # what is drawn now
+        self.edges = []
+        self.bucket = None       # which 6-hour block the layout belongs to
+        self.glide_from = 0
+        self.updated_at = None
+        rng = random.Random(1)
+        for l in world.lives:
+            x, y = l.home.pos
+            self.layout[l.person.id] = np.array([x + rng.uniform(-30, 30), y + rng.uniform(-30, 30)])
+        self.shown = {k: v.copy() for k, v in self.layout.items()}
+
+    def _edges(self):
+        w = self.world
+        out = []
+        for l in w.lives:
+            p = l.person
+            for pid, r in p.relations.items():
+                if pid <= p.id or pid not in w.by_id or not r.meetings:
+                    continue
+                back = w.by_id[pid].person.relations.get(p.id)
+                if back is None:
+                    continue
+                avg = (r.warmth + back.warmth) / 2
+                if r.role in ("partner", "dating"):
+                    out.append((p.id, pid, "couple", avg))
+                elif avg > 0.45:
+                    out.append((p.id, pid, "friend", avg))
+                elif min(r.warmth, back.warmth) < -0.15:
+                    out.append((p.id, pid, "foe", avg))
+        return out
+
+    def _relayout(self):
+        """Fruchterman-Reingold layout (vectorised): everyone pushes everyone
+        away, friends and couples pull together, people who dislike each other
+        push apart a bit more, and gravity keeps the graph centred. Starts from
+        the previous layout, so people only move as much as their ties changed."""
+        w = self.world
+        ids = [l.person.id for l in w.lives]
+        for pid in ids:
+            if pid not in self.layout:                      # newcomers start at home
+                self.layout[pid] = np.array(w.by_id[pid].home.pos, dtype=float)
+                self.shown[pid] = self.layout[pid].copy()
+        index = {pid: i for i, pid in enumerate(ids)}
+        P = np.array([self.layout[pid] for pid in ids], dtype=float)
+        n = len(ids)
+        k = math.sqrt((MAP_W - 80) * (MAP_H - 180) / max(1, n)) * 0.75
+        k2 = k * k
+        self.edges = self._edges()
+        # Only people whose ties changed (a new friend, a break-up, a new
+        # dislike...) move; everyone else stays exactly where they are
+        sig = {pid: set() for pid in ids}
+        for a, b, kind, _ in self.edges:
+            sig[a].add((b, kind))
+            sig[b].add((a, kind))
+        old = getattr(self, "sig", None)
+        first = self.updated_at is None or old is None
+        mobile = np.array([first or pid not in old or sig[pid] != old[pid] for pid in ids])
+        self.sig = sig
+        self.moved = int(mobile.sum())
+        ea, eb, ew, foe = [], [], [], []
+        for a, b, kind, warmth in self.edges:
+            ea.append(index[a])
+            eb.append(index[b])
+            ew.append(2.0 if kind == "couple" else 0.6 + max(0.0, warmth))
+            foe.append(kind == "foe")
+        ea, eb, ew, foe = np.array(ea, int), np.array(eb, int), np.array(ew), np.array(foe, bool)
+        centre = np.array([MAP_W / 2, (MAP_H + 120) / 2])
+        # First layout: settle fully. Later: only the people whose ties changed move.
+        temp = 10.0 if first else 6.0
+        for _ in range(500 if first else (self.ITERATIONS if mobile.any() else 0)):
+            diff = P[:, None, :] - P[None, :, :]
+            d2 = (diff ** 2).sum(-1) + 0.01
+            f = k2 / d2
+            f[d2 > 9 * k2] = 0                               # far apart: no push
+            np.fill_diagonal(f, 0)
+            disp = (diff * f[..., None]).sum(1)
+            if len(ea):
+                dv = P[ea] - P[eb]
+                d = np.sqrt((dv ** 2).sum(-1)) + 0.01
+                pull = np.where(foe, 0.0, d * ew / k / 2)    # attraction along friend edges
+                push = np.where(foe, 0.5 * k2 / (d * d), 0.0)  # extra push between foes
+                fvec = dv / d[:, None] * (push - pull * d)[:, None] / np.maximum(d, 1)[:, None] * d[:, None]
+                np.add.at(disp, ea, fvec)
+                np.add.at(disp, eb, -fvec)
+            disp += (centre - P) * 0.03 * k / 40
+            disp[~mobile] = 0
+            m = np.sqrt((disp ** 2).sum(-1)) + 0.01
+            P += disp / m[:, None] * np.minimum(m, temp)[:, None]
+            P[:, 0] = np.clip(P[:, 0], 15, MAP_W - 15)
+            P[:, 1] = np.clip(P[:, 1], 170, MAP_H - 30)
+            temp = max(0.3, temp * (0.985 if first else 0.95))
+        for pid in list(self.layout):
+            if pid not in index:
+                del self.layout[pid]
+                self.shown.pop(pid, None)
+        for pid, i in index.items():
+            self.layout[pid] = P[i].copy()
+        self.start = {pid: self.shown.get(pid, self.layout[pid]).copy() for pid in self.layout}
+        self.glide_from = pygame.time.get_ticks()
+        self.updated_at = w.now
+
+    def _update(self):
+        bucket = self.world.now.ticks // self.UPDATE_TICKS
+        if bucket != self.bucket:
+            self.bucket = bucket
+            self._relayout()
+        t = min(1.0, (pygame.time.get_ticks() - self.glide_from) / max(1, self.GLIDE_MS))
+        ease = t * t * (3 - 2 * t)
+        for pid, target in self.layout.items():
+            s = self.start.get(pid, target)
+            self.shown[pid] = s + (target - s) * ease
+
+    def opened(self):
+        """Called when the user switches to this view: refresh right away."""
+        self.bucket = None
+
+    def draw(self, screen, selected):
+        w = self.world
+        screen.fill(BG, (0, 0, MAP_W, MAP_H))
+        self._update()
+        edges = self.edges
+        pos = {pid: (float(p[0]), float(p[1])) for pid, p in self.shown.items()}
+        sel = selected.person.id if selected else None
+        for a, b, kind, warmth in edges:
+            if a not in pos or b not in pos:
+                continue
+            col = {"couple": (230, 90, 160), "friend": (90, 170, 90), "foe": (220, 70, 60)}[kind]
+            width = 3 if kind == "couple" else (2 if warmth > 0.7 else 1)
+            if sel is not None and sel not in (a, b):
+                col = tuple(int(c * 0.25 + 245 * 0.75) for c in col)
+            pygame.draw.line(screen, col, pos[a], pos[b], width)
+        near = {sel} | {a if b == sel else b for a, b, _, _ in edges if sel in (a, b)} if sel else set()
+        for l in w.lives:
+            pid = l.person.id
+            if pid not in pos:
+                continue
+            x, y = pos[pid]
+            r = 6 if pid == sel else 4
+            pygame.draw.circle(screen, ROLE_COLOURS.get(l.role, (100, 100, 100)), (x, y), r)
+            if pid == sel:
+                pygame.draw.circle(screen, (220, 30, 30), (x, y), 10, 2)
+            if pid in near:
+                t = self.f_small.render(l.person.first_name, True, TEXT)
+                screen.blit(t, (x + 7, y - 6))
+        # Legend
+        y = 10
+        screen.blit(self.f_mid.render("Friendship network", True, TEXT), (12, y))
+        y += 24
+        for label, col in (("friends", (90, 170, 90)), ("couple", (230, 90, 160)),
+                           ("dislike / rivals", (220, 70, 60))):
+            pygame.draw.line(screen, col, (14, y + 7), (34, y + 7), 3)
+            screen.blit(self.f_small.render(label, True, TEXT), (40, y))
+            y += 16
+        for role, col in ROLE_COLOURS.items():
+            pygame.draw.circle(screen, col, (24, y + 7), 5)
+            screen.blit(self.f_small.render(role, True, TEXT), (40, y))
+            y += 16
+        n_f = sum(1 for e in edges if e[2] == "friend")
+        n_c = sum(1 for e in edges if e[2] == "couple")
+        n_x = sum(1 for e in edges if e[2] == "foe")
+        tied = {a for a, b, k, _ in edges if k != "foe"} | {b for a, b, k, _ in edges if k != "foe"}
+        lonely = sum(1 for l in w.lives if l.person.id not in tied)
+        screen.blit(self.f_small.render(f"{n_f} friendships · {n_c} couples · {n_x} dislikes · "
+                                        f"{lonely} without close ties", True, DIM), (12, y + 4))
+        if self.updated_at is not None:
+            screen.blit(self.f_small.render(
+                f"Updated {self.updated_at.weekday[:3]} {self.updated_at.clock} (every 6 game hours; "
+                f"{self.moved} people with changed ties moved)",
+                True, DIM), (12, y + 20))
+
+    def hit(self, pos):
+        best, bd = None, 9
+        for pid, p in self.shown.items():
+            d = math.dist(pos, (float(p[0]), float(p[1])))
+            if d < bd:
+                best, bd = pid, d
+        return self.world.by_id.get(best) if best else None
+
+
+class ChartsView:
+    SERIES = [
+        ("Friendships (pairs)", "friends", (90, 170, 90)),
+        ("Dislikes & rivals (pairs)", "dislikes", (220, 70, 60)),
+        ("Couples", "couples", (230, 90, 160)),
+        ("Average mood", "mood", (240, 170, 40)),
+        ("Conversations per day", "conversations", (90, 120, 220)),
+        ("Bus rides per day", "bus rides", (60, 170, 160)),
+    ]
+
+    def __init__(self, world, fonts):
+        self.world = world
+        self.f_small, self.f, self.f_mid = fonts
+
+    def _line_chart(self, screen, rect, title, key, col):
+        hist = self.world.history
+        pygame.draw.rect(screen, (255, 255, 255), rect, border_radius=6)
+        pygame.draw.rect(screen, (215, 215, 215), rect, 1, border_radius=6)
+        screen.blit(self.f.render(title, True, TEXT), (rect.x + 10, rect.y + 6))
+        vals = [h[key] for h in hist]
+        if len(vals) < 2:
+            screen.blit(self.f_small.render("(needs a couple of days)", True, DIM), (rect.x + 10, rect.y + 30))
+            return
+        lo, hi = min(vals + [0]), max(vals)
+        if hi - lo < 1e-6:
+            hi = lo + 1
+        area = pygame.Rect(rect.x + 44, rect.y + 30, rect.w - 56, rect.h - 52)
+        for frac in (0, 0.5, 1):
+            yv = lo + (hi - lo) * frac
+            yy = area.bottom - area.h * frac
+            pygame.draw.line(screen, (235, 235, 235), (area.x, yy), (area.right, yy))
+            lab = f"{yv:.2f}" if key == "mood" else f"{yv:.0f}"
+            screen.blit(self.f_small.render(lab, True, DIM), (rect.x + 6, yy - 6))
+        pts = [(area.x + area.w * i / (len(vals) - 1), area.bottom - area.h * (v - lo) / (hi - lo))
+               for i, v in enumerate(vals)]
+        pygame.draw.lines(screen, col, False, pts, 2)
+        pygame.draw.circle(screen, col, pts[-1], 3)
+        last = f"{vals[-1]:.2f}" if key == "mood" else f"{vals[-1]:.0f}"
+        t = self.f.render(last, True, col)
+        screen.blit(t, (rect.right - t.get_width() - 10, rect.y + 6))
+        screen.blit(self.f_small.render(f"day 1 - {len(vals)}", True, DIM), (area.x, area.bottom + 4))
+
+    def _bar_chart(self, screen, rect, title, items, col):
+        pygame.draw.rect(screen, (255, 255, 255), rect, border_radius=6)
+        pygame.draw.rect(screen, (215, 215, 215), rect, 1, border_radius=6)
+        screen.blit(self.f.render(title, True, TEXT), (rect.x + 10, rect.y + 6))
+        if not items:
+            return
+        top = max(v for _, v in items) or 1
+        y = rect.y + 30
+        bh = min(18, (rect.h - 40) // len(items))
+        for name, v in items:
+            screen.blit(self.f_small.render(name[:22], True, TEXT), (rect.x + 10, y + 2))
+            w = (rect.w - 190) * v / top
+            pygame.draw.rect(screen, col, (rect.x + 150, y + 2, max(2, w), bh - 5), border_radius=3)
+            screen.blit(self.f_small.render(f"{v:.0f}" if v >= 1 else f"{v:.2f}", True, DIM),
+                        (rect.x + 155 + w, y + 2))
+            y += bh
+
+    def draw(self, screen, selected):
+        w = self.world
+        screen.fill(BG, (0, 0, MAP_W, MAP_H))
+        screen.blit(self.f_mid.render(f"The town over time ({len(w.history)} days)", True, TEXT), (14, 10))
+        cw, ch = (MAP_W - 42) // 2, 168
+        for i, (title, key, col) in enumerate(self.SERIES):
+            r = pygame.Rect(14 + (i % 2) * (cw + 14), 38 + (i // 2) * (ch + 10), cw, ch)
+            self._line_chart(screen, r, title, key, col)
+        # Popular places (last 7 days) and favourite topics
+        visits = Counter()
+        for h in w.history[-7:]:
+            visits.update(h["visits"])
+        y0 = 38 + 3 * (ch + 10)
+        self._bar_chart(screen, pygame.Rect(14, y0, cw, MAP_H - y0 - 10),
+                        "Busiest places (last 7 days)", visits.most_common(10), (90, 120, 220))
+        from catalog import CATEGORY_TOPICS
+        totals = Counter()
+        for l in w.lives:
+            for t, v in l.person.interests.items():
+                if t not in CATEGORY_TOPICS:
+                    totals[t] += v
+        n = max(1, len(w.lives))
+        topics = [(t, v / n) for t, v in totals.most_common(10)]
+        self._bar_chart(screen, pygame.Rect(28 + cw, y0, cw, MAP_H - y0 - 10),
+                        "Town's favourite topics (avg interest)", topics, (240, 170, 40))
+        screen.blit(self.f_small.render("M = back to the map", True, DIM), (MAP_W - 130, 14))
+
+
+class DiaryView:
+    """The selected person's last week, day by day; or, when a business is
+    selected, the business's week: its books, staff, customers and news."""
+
+    def __init__(self, world, fonts):
+        self.world = world
+        self.f_small, self.f, self.f_mid = fonts
+        self.place = None            # set by the viewer when a place is selected
+        self.links = []              # clickable names (filled while drawing)
+
+    def draw(self, screen, selected):
+        w = self.world
+        screen.fill(BG, (0, 0, MAP_W, MAP_H))
+        if self.place is not None:
+            self._place(screen, self.place)
+            return
+        if selected is None:
+            screen.blit(self.f_mid.render("Select a person or a business (on the map, in the network or "
+                                          "the panel) to read their diary.", True, DIM), (20, 20))
+            return
+        p = selected.person
+        screen.blit(self.f_mid.render(f"{p.name}'s week", True, TEXT), (20, 12))
+        partner = w.social.partner_of(selected)
+        clubs = [c.name for c in w.social.clubs if p.id in c.members]
+        debt = w.economy.person_debt(p)
+        info = (f"{p.age(w.now)}, {selected.describe_role()} · mood {p.mood_word} · "
+                f"energy {p.energy:.0%} · {p.money:,.0f} kr, savings {p.savings:,.0f} kr"
+                + (f", owes the bank {debt:,.0f} kr" if debt else "")).replace(",", " ")
+        screen.blit(self.f.render(info, True, DIM), (20, 38))
+        extra = []
+        if partner:
+            extra.append(f"{p.rel(partner.person).label} of {partner.person.name}")
+        if clubs:
+            extra.append("member of " + ", ".join(clubs))
+        if extra:
+            screen.blit(self.f.render("; ".join(extra), True, DIM), (20, 56))
+        self._entries(screen, selected.diary, 84)
+        screen.blit(self.f_small.render("M = back to the map", True, DIM), (MAP_W - 130, 14))
+
+    def _place(self, screen, place):
+        w = self.world
+        b = w.economy.of(place)
+        if b is None or b.public:
+            title = f"{place.name}: the week"
+            screen.blit(self.f_mid.render(title, True, TEXT), (20, 12))
+            note = "Paid for by the town" if b is not None else "Not a business"
+            screen.blit(self.f.render(note + ". What happened here:", True, DIM), (20, 38))
+            entries = list(b.diary) if b is not None else []
+            entries += [(t, text, ids) for t, k, text, ids in w.events
+                        if k != "day" and place.name in text]
+            entries.sort(key=lambda e: e[0].ticks)
+            self._entries(screen, entries, 64)
+            return
+        e = w.economy
+        status = "open" if b.open else f"closed (since day {b.closed_day - e.start_day + 1})"
+        screen.blit(self.f_mid.render(f"{place.name}'s week", True, TEXT), (20, 12))
+        staff = [l for l in w.lives if l.job and l.job.place is place]
+        owner = w.everyone.get(b.owner) if b.owner is not None else None
+        week = b.history[-7:]
+        sales = sum(d["sales"] for d in week)
+        profit = sum(d["profit"] for d in week)
+        info = (f"{status} · {len(staff)} staff" + (f" · owner {owner.person.name}" if owner else "")
+                + f" · cash {b.cash:,.0f} kr · owes the bank {e.debt(b):,.0f} kr").replace(",", " ")
+        screen.blit(self.f.render(info, True, DIM), (20, 38))
+        if week:
+            line = (f"Last 7 days: sales {sales:,.0f} kr, {'profit' if profit >= 0 else 'loss'} "
+                    f"{abs(profit):,.0f} kr, {sum(d['customers'] for d in week)} customers from town").replace(",", " ")
+            screen.blit(self.f.render(line, True, (40, 120, 60) if profit >= 0 else (180, 60, 50)), (20, 56))
+        t = b.today
+        if b.open and not b.kind == "bank":
+            sold = t.get("sales town", 0) + t.get("sales business", 0)
+            now = (f"Today so far: {int(t.get('customers', 0))} customers from town, sales "
+                   f"{sold:,.0f} kr" + (f", sold out {int(t['sold out'])} times" if t.get("sold out") else "")
+                   + " (walk-in trade from outside town is counted at closing)").replace(",", " ")
+            screen.blit(self.f_small.render(now, True, DIM), (20, 74))
+        self._cash_chart(screen, b, pygame.Rect(MAP_W - 330, 14, 300, 50))
+        self._entries(screen, list(b.diary), 94)
+
+    def _cash_chart(self, screen, b, r):
+        """Cash over the last 8 weeks."""
+        h = [d["cash"] for d in b.history[-56:]]
+        if len(h) < 2:
+            return
+        lo, hi = min(h), max(h)
+        pad = max(1.0, (hi - lo) * 0.1)
+        lo, hi = lo - pad, hi + pad
+        pygame.draw.rect(screen, (255, 255, 255), r)
+        pygame.draw.rect(screen, (210, 210, 210), r, 1)
+        if lo < 0 < hi:
+            zy = r.bottom - (0 - lo) / (hi - lo) * r.height
+            pygame.draw.line(screen, (200, 120, 120), (r.left, zy), (r.right, zy))
+        pts = [(r.left + i / (len(h) - 1) * r.width, r.bottom - (v - lo) / (hi - lo) * r.height)
+               for i, v in enumerate(h)]
+        pygame.draw.lines(screen, (60, 110, 200), False, pts, 2)
+        label = f"Cash, last {len(h)} days: {min(h):,.0f} to {max(h):,.0f} kr".replace(",", " ")
+        screen.blit(self.f_small.render(label, True, DIM), (r.left, r.bottom + 2))
+
+    def _entries(self, screen, entries, top):
+        """Entries (time, text[, ids]) of the last 7 days, grouped by day in two columns."""
+        w = self.world
+        today = w.now.total_days
+        days = {}
+        for entry in entries:
+            t, text = entry[0], entry[1]
+            ids = entry[2] if len(entry) > 2 else []
+            if today - t.total_days < 7:
+                days.setdefault(t.total_days, []).append((t, text, ids))
+        x, y = 20, top
+        col_w = (MAP_W - 60) // 2
+        bottom = MAP_H - 24
+        for d in sorted(days, reverse=True):
+            items = days[d]
+            date = items[0][0]
+            head = "Today" if d == today else f"{date.weekday}, {date.season} {date.day}"
+            if y > bottom - 30:
+                if x > 20:
+                    break
+                x, y = 40 + col_w, top
+            screen.blit(self.f.render(head, True, (60, 60, 140)), (x, y))
+            y += 20
+            seen = set()
+            for t, text, ids in sorted(items, key=lambda e: e[0].ticks):
+                if text in seen:
+                    continue
+                seen.add(text)
+                if y > bottom:
+                    if x > 20:
+                        break
+                    x, y = 40 + col_w, top
+                segs = [(f"{t.clock}  ", None)] + linkify(text, ids, w)
+                y = draw_links(screen, segs, self.f_small, x + 6, y, col_w - 10, self.links,
+                               indent=36, max_y=bottom)
+            y += 8
+
+
+# ---- Text with clickable names ------------------------------------------------------
+
+import re
+
+_LINK_CACHE = {}
+
+
+def linkify(text, ids, world):
+    """Split text into [(piece, target)], where target is ("person", Life) or
+    ("place", Place) for names that can be clicked, else None. People are
+    found among `ids` (the people the entry is about); places by name."""
+    version = getattr(getattr(world, "economy", None), "version", 0)
+    key = (text, tuple(ids or ()), version)
+    if key in _LINK_CACHE:
+        return _LINK_CACHE[key]
+    cands = []
+    for pid in ids or ():
+        l = world.everyone.get(pid)
+        if l is not None:
+            cands.append((l.person.name, ("person", l)))
+            cands.append((l.person.first_name, ("person", l)))
+    for p in world.town.places:
+        cands.append((p.name, ("place", p)))
+    cands.sort(key=lambda c: -len(c[0]))
+    taken = [False] * len(text)
+    found = []
+    for name, tgt in cands:
+        start = 0
+        while name:
+            i = text.find(name, start)
+            if i < 0:
+                break
+            j = i + len(name)
+            if (i == 0 or not text[i - 1].isalnum()) and (j == len(text) or not text[j].isalnum()) \
+                    and not any(taken[i:j]):
+                found.append((i, j, tgt))
+                for k in range(i, j):
+                    taken[k] = True
+            start = j
+    found.sort(key=lambda f: f[0])
+    segs, pos = [], 0
+    for i, j, tgt in found:
+        if pos < i:
+            segs.append((text[pos:i], None))
+        segs.append((text[i:j], tgt))
+        pos = j
+    if pos < len(text):
+        segs.append((text[pos:], None))
+    if len(_LINK_CACHE) > 5000:
+        _LINK_CACHE.clear()
+    _LINK_CACHE[key] = segs
+    return segs
+
+
+LINK = (40, 70, 170)
+
+
+def draw_links(screen, segs, font, x, y, width, links, colour=TEXT, indent=24, max_y=None):
+    """Draw text pieces wrapped to `width`; clickable pieces are blue and
+    underlined under the mouse, and their rectangles are added to `links`
+    as (Rect, target). Returns the y below the text."""
+    units = []
+    for text, tgt in segs:
+        for part in re.split(r"(\s+)", text):
+            if part:
+                units.append((part, tgt))
+    lines, cur, w = [], [], 0
+    for part, tgt in units:
+        pw = font.size(part)[0]
+        if part.isspace():
+            if not cur:
+                continue
+        elif cur and w + pw > width:
+            while cur and cur[-1][0].isspace():
+                cur.pop()
+            lines.append(cur)
+            cur, w = [], indent
+        cur.append((part, tgt))
+        w += pw
+    if cur:
+        lines.append(cur)
+    mouse = pygame.mouse.get_pos()
+    lh = font.get_linesize()
+    for n, line in enumerate(lines):
+        if max_y is not None and y > max_y:
+            break
+        cx = x + (indent if n else 0)
+        for part, tgt in line:
+            col = LINK if tgt is not None and not part.isspace() else colour
+            img = font.render(part, True, col)
+            if tgt is not None and not part.isspace():
+                r = pygame.Rect(cx, y, img.get_width(), lh)
+                links.append((r, tgt))
+                if r.collidepoint(mouse):
+                    pygame.draw.line(screen, col, (r.left, r.bottom - 2), (r.right, r.bottom - 2))
+            screen.blit(img, (cx, y))
+            cx += img.get_width()
+        y += lh
+    return y
+
+
+class BusinessView:
+    """All businesses at a glance: cash, last week's profit, debt, staff and
+    customers. Click a row to open that business's diary."""
+
+    KIND = {"grocery": "Grocer", "cafe": "Café", "bar": "Bar", "bookshop": "Bookshop",
+            "record_shop": "Record shop", "game_shop": "Game shop", "sports_shop": "Sports shop",
+            "cinema": "Cinema", "factory": "Factory", "harbour": "Harbour works", "office": "Offices",
+            "bank": "Bank", "townhall": "Town hall", "university": "University", "clinic": "Health centre",
+            "school": "School", "library": "Library"}
+
+    def __init__(self, world, fonts):
+        self.world = world
+        self.f_small, self.f, self.f_mid = fonts
+        self.rows = []               # (Rect, Place) for clicks
+
+    def draw(self, screen, selected):
+        w = self.world
+        e = w.economy
+        screen.fill(BG, (0, 0, MAP_W, MAP_H))
+        screen.blit(self.f_mid.render("Businesses", True, TEXT), (20, 12))
+        saved = sum(l.person.savings for l in w.lives)
+        p_loans = [l for l in e.loans if l.who == "person"]
+        b_loans = [l for l in e.loans if l.who == "business"]
+        summary = (f"Bank: savings {saved:,.0f} kr · {len(p_loans)} personal loans "
+                   f"({sum(l.balance for l in p_loans):,.0f} kr owed) · {len(b_loans)} business loans "
+                   f"({sum(l.balance for l in b_loans):,.0f} kr owed) · the bank's own money "
+                   f"{e.bank.cash:,.0f} kr").replace(",", " ")
+        screen.blit(self.f.render(summary, True, DIM), (20, 38))
+        screen.blit(self.f_small.render("Click a business to read its diary. Walk-in trade from "
+                                        "outside town is counted at closing time (00:00).", True, DIM),
+                    (20, 56))
+        cols = [("Business", 20), ("Type", 230), ("Status", 345), ("Staff", 425), ("Cash", 480),
+                ("Last 7 days", 590), ("Owes bank", 710), ("Town customers/day", 810),
+                ("Sold out (7 d)", 960)]
+        y = 82
+        for name, x in cols:
+            screen.blit(self.f.render(name, True, (60, 60, 140)), (x, y))
+        y += 22
+        pygame.draw.line(screen, (200, 200, 200), (20, y - 3), (MAP_W - 20, y - 3))
+        order = {"grocery": 0, "cafe": 1, "bar": 2, "bookshop": 3, "record_shop": 3, "game_shop": 3,
+                 "sports_shop": 3, "cinema": 4, "factory": 5, "harbour": 5, "office": 5, "bank": 6}
+        bs = sorted(e.businesses.values(), key=lambda b: (b.public, order.get(b.kind, 7), b.name))
+        mouse = pygame.mouse.get_pos()
+        self.rows = []
+        staff = {}
+        for l in w.lives:
+            if l.job:
+                staff[l.job.place.id] = staff.get(l.job.place.id, 0) + 1
+        for b in bs:
+            r = pygame.Rect(16, y - 2, MAP_W - 32, 19)
+            self.rows.append((r, b.place))
+            if r.collidepoint(mouse) or (selected is None and False):
+                pygame.draw.rect(screen, (225, 232, 248), r)
+            week = b.history[-7:]
+            profit = sum(d["profit"] for d in week)
+            cust = sum(d["customers"] for d in week) / max(1, len(week))
+            sold_out = sum(d["sold out"] for d in week)
+            status = "open" if b.open else "CLOSED"
+            col = TEXT if b.open else (150, 60, 60)
+            cells = [(b.name, 20, LINK), (self.KIND.get(b.kind, b.kind), 230, DIM), (status, 345, col),
+                     (str(staff.get(b.place.id, 0)), 425, TEXT)]
+            if b.public:
+                cells.append(("paid by the town", 480, DIM))
+            elif b.kind == "bank":
+                cells.append((f"{b.cash:,.0f}".replace(",", " "), 480, TEXT))
+            else:
+                debt = e.debt(b)
+                cells += [(f"{b.cash:,.0f}".replace(",", " "), 480, TEXT if b.cash >= 0 else (180, 60, 50)),
+                          (f"{profit:+,.0f}".replace(",", " "), 590,
+                           (40, 120, 60) if profit >= 0 else (180, 60, 50)),
+                          (f"{debt:,.0f}".replace(",", " ") if debt else "-", 710, TEXT),
+                          (f"{cust:.0f}" if b.kind in ("grocery", "cafe", "bar", "bookshop", "record_shop",
+                                                       "game_shop", "sports_shop", "cinema") else "-", 810, TEXT),
+                          (str(sold_out) if sold_out else "-", 960, TEXT)]
+            for text, x, c in cells:
+                screen.blit(self.f.render(text, True, c), (x, y))
+            y += 19
+
+    def hit(self, pos):
+        for r, place in self.rows:
+            if r.collidepoint(pos):
+                return place
+        return None
+
+
+# ---- The newspaper ------------------------------------------------------------------
+
+PAPER_BG = (248, 245, 236)
+INK = (30, 30, 34)
+RULE = (90, 90, 90)
+
+
+class NewspaperView:
+    """The weekly paper (out every Monday morning), with the archive of old
+    issues. Names in it are links."""
+
+    def __init__(self, world, fonts):
+        self.world = world
+        self.f_small, self.f, self.f_mid = fonts
+        self.f_mast = pygame.font.Font(None, 58)
+        self.f_head = pygame.font.Font(None, 38)
+        self.index = None              # None = the latest issue
+        self.links = []
+        self.nav = []                  # (Rect, issue index)
+
+    def draw(self, screen, selected):
+        from newspaper import NAME
+        w = self.world
+        screen.fill(PAPER_BG, (0, 0, MAP_W, MAP_H))
+        issues = w.paper.issues
+        self.nav = []
+        t = self.f_mast.render(NAME, True, INK)
+        screen.blit(t, t.get_rect(midtop=(MAP_W // 2, 10)))
+        if not issues:
+            t = self.f.render("The first issue comes out on Monday morning.", True, DIM)
+            screen.blit(t, t.get_rect(midtop=(MAP_W // 2, 80)))
+            return
+        i = len(issues) - 1 if self.index is None else max(0, min(self.index, len(issues) - 1))
+        issue = issues[i]
+        d = issue.date
+        y = 58
+        pygame.draw.line(screen, RULE, (20, y), (MAP_W - 20, y), 2)
+        info = f"No. {issue.number}  ·  Monday, {d.season} {d.day}, Year {d.year}"
+        screen.blit(self.f.render(info, True, INK), (22, y + 5))
+        # Archive: older / newer and the issue numbers
+        mouse = pygame.mouse.get_pos()
+        x = MAP_W - 22
+        items = []
+        if i < len(issues) - 1:
+            items.append(("Newer >", i + 1))
+        first = max(0, i - 6)
+        nums = [(str(k + 1), k) for k in range(first, min(len(issues), first + 12))]
+        items = ([("< Older", i - 1)] if i > 0 else []) + nums + items
+        widths = [self.f.size(lbl)[0] + 10 for lbl, _ in items]
+        x -= sum(widths)
+        for (lbl, k), wd in zip(items, widths):
+            r = pygame.Rect(x, y + 3, wd - 4, 19)
+            current = k == i and lbl.isdigit()
+            if current:
+                pygame.draw.rect(screen, (70, 110, 190), r, border_radius=3)
+            elif r.collidepoint(mouse):
+                pygame.draw.rect(screen, (225, 232, 248), r, border_radius=3)
+            col = (255, 255, 255) if current else LINK
+            screen.blit(self.f.render(lbl, True, col), (x + 3, y + 5))
+            self.nav.append((r, k))
+            x += wd
+        y += 26
+        pygame.draw.line(screen, RULE, (20, y), (MAP_W - 20, y), 1)
+        # Front page story
+        y += 8
+        t = self.f_head.render(issue.headline, True, INK)
+        screen.blit(t, (22, y))
+        y += t.get_height() + 4
+        text, ids = issue.lead
+        y = draw_links(screen, linkify(text, ids, w), self.f_mid, 22, y, MAP_W - 44, self.links,
+                       colour=INK, indent=0)
+        for text, ids in issue.also:
+            y = draw_links(screen, [("Also: ", None)] + linkify(text, ids, w), self.f, 22, y + 2,
+                           MAP_W - 44, self.links, colour=INK, indent=36)
+        y += 8
+        pygame.draw.line(screen, RULE, (20, y), (MAP_W - 20, y), 1)
+        # Sections in three columns
+        top = y + 8
+        cols = 3
+        col_w = (MAP_W - 40 - (cols - 1) * 20) // cols
+        bottom = MAP_H - 12
+        x, y, c = 20, top, 0
+        for title, items in issue.sections:
+            need = 22 + self.f_small.get_linesize() * 2
+            if y + need > bottom:
+                c += 1
+                if c >= cols:
+                    break
+                x, y = 20 + c * (col_w + 20), top
+                pygame.draw.line(screen, (200, 196, 186), (x - 10, top), (x - 10, bottom))
+            screen.blit(self.f_mid.render(title, True, (120, 40, 40)), (x, y))
+            y += 21
+            for text, ids in items:
+                if y > bottom - self.f_small.get_linesize():
+                    c += 1
+                    if c >= cols:
+                        break
+                    x, y = 20 + c * (col_w + 20), top
+                    pygame.draw.line(screen, (200, 196, 186), (x - 10, top), (x - 10, bottom))
+                y = draw_links(screen, linkify(text, ids, w), self.f_small, x, y, col_w, self.links,
+                               colour=INK, indent=10, max_y=bottom) + 2
+            y += 8
+            if c >= cols:
+                break
+
+    def hit(self, pos):
+        for r, k in self.nav:
+            if r.collidepoint(pos):
+                self.index = None if k >= len(self.world.paper.issues) - 1 else k
+                return True
+        return False
+
+    def step(self, d):
+        n = len(self.world.paper.issues)
+        if n:
+            i = n - 1 if self.index is None else self.index
+            i = max(0, min(n - 1, i + d))
+            self.index = None if i == n - 1 else i
+
+
+# ---- Everyone in town ---------------------------------------------------------------
+
+class PeopleView:
+    """Everyone who lives (or lived) in town, by surname. Click a name to
+    select them; scroll with the mouse wheel or click a letter."""
+
+    ROW = 19
+
+    def __init__(self, world, fonts):
+        self.world = world
+        self.f_small, self.f, self.f_mid = fonts
+        self.offset = 0
+        self.rows = []                 # (Rect, Life)
+        self.letters = []              # (Rect, row index)
+        self.show_left = True
+
+    def people(self):
+        w = self.world
+        out = []
+        for l in w.everyone.values():
+            gone = getattr(l, "gone", False)
+            if gone and l.role == "visitor":
+                continue                # hotel guests who went home
+            if gone and not self.show_left:
+                continue
+            out.append(l)
+        out.sort(key=lambda l: (l.person.last_name, l.person.first_name, l.person.id))
+        return out
+
+    def scroll(self, rows):
+        self.offset = max(0, self.offset + rows)
+
+    def draw(self, screen, selected):
+        w = self.world
+        screen.fill(BG, (0, 0, MAP_W, MAP_H))
+        everyone = self.people()
+        living = [l for l in everyone if not getattr(l, "gone", False)]
+        away = sum(1 for l in living if l.away is not None)
+        guests = sum(1 for l in living if l.role == "visitor")
+        left = len(everyone) - len(living)
+        screen.blit(self.f_mid.render("People", True, TEXT), (20, 12))
+        summary = (f"{len(living) - guests} live in town · {guests} hotel guests · {away} away on the "
+                   f"weekend boat · {left} have moved away (grey)")
+        screen.blit(self.f.render(summary, True, DIM), (110, 15))
+        # Letters to jump to
+        self.letters = []
+        first = {}
+        for n, l in enumerate(everyone):
+            first.setdefault(l.person.last_name[:1].upper(), n)
+        x, y = 20, 40
+        mouse = pygame.mouse.get_pos()
+        for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ":
+            col = LINK if ch in first else (190, 190, 190)
+            t = self.f.render(ch, True, col)
+            r = pygame.Rect(x - 3, y - 1, t.get_width() + 6, 19)
+            if ch in first:
+                self.letters.append((r, first[ch]))
+                if r.collidepoint(mouse):
+                    pygame.draw.rect(screen, (225, 232, 248), r, border_radius=3)
+            screen.blit(t, (x, y))
+            x += t.get_width() + 10
+        cols = [("Name", 20), ("Age", 215), ("Job", 260), ("Home", 610), ("Mood", 800), ("", 880)]
+        y = 66
+        for name, x in cols:
+            screen.blit(self.f.render(name, True, (60, 60, 140)), (x, y))
+        y += 22
+        pygame.draw.line(screen, (200, 200, 200), (20, y - 3), (MAP_W - 20, y - 3))
+        per_page = (MAP_H - y - 10) // self.ROW
+        self.offset = max(0, min(self.offset, len(everyone) - per_page))
+        self.rows = []
+        for l in everyone[self.offset:self.offset + per_page]:
+            p = l.person
+            gone = getattr(l, "gone", False)
+            r = pygame.Rect(16, y - 2, MAP_W - 32, self.ROW)
+            self.rows.append((r, l))
+            if l is selected:
+                pygame.draw.rect(screen, (255, 236, 200), r)
+            elif r.collidepoint(mouse):
+                pygame.draw.rect(screen, (225, 232, 248), r)
+            grey = (165, 165, 170)
+            if l.role == "worker" and l.job:
+                job = f"owner of {l.job.place.name}" if l.job.owner else f"{l.job.title}, {l.job.place.name}"
+            elif l.role == "visitor":
+                job = "hotel guest (" + ("business" if l.visit and l.visit.kind == "business" else "holiday") + ")"
+            else:
+                job = {"student": "student", "retired": "retired", "unemployed": "between jobs"}.get(l.role, l.role)
+            mood_col = (60, 150, 60) if p.mood > 0.15 else (200, 80, 60) if p.mood < -0.15 else DIM
+            note = "moved away" if gone else "away on the boat" if l.away is not None else ""
+            cells = [(f"{p.last_name}, {p.first_name}", 20, grey if gone else LINK),
+                     (str(p.age(w.now)), 215, grey if gone else TEXT),
+                     (job, 260, grey if gone else TEXT),
+                     ("" if gone else l.home.name, 610, TEXT),
+                     ("" if gone else p.mood_word, 800, mood_col),
+                     (note, 880, grey if gone else (60, 60, 140))]
+            for text, x, c in cells:
+                screen.blit(self.f.render(text, True, c), (x, y))
+            y += self.ROW
+        if len(everyone) > per_page:
+            t = self.f_small.render(f"{self.offset + 1}-{min(len(everyone), self.offset + per_page)} of "
+                                    f"{len(everyone)} · scroll with the mouse wheel or Page Up/Down", True, DIM)
+            screen.blit(t, t.get_rect(bottomright=(MAP_W - 20, MAP_H - 4)))
+
+    def hit(self, pos):
+        for r, n in self.letters:
+            if r.collidepoint(pos):
+                self.offset = n
+                return None
+        for r, l in self.rows:
+            if r.collidepoint(pos):
+                return l
+        return None

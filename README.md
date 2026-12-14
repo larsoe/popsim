@@ -1,0 +1,444 @@
+# Population simulator
+
+Run:
+
+    pip install pygame
+    python map_view.py                # watch the town live (150 people)
+    python map_view.py --load         # continue the town saved in population.db
+                                      # up/down: 8 speeds, 1 game hour = 3 s down to 6 min
+    python map_view.py --people 80 --seed 7
+    python tests_town.py              # checks for map, schedules and movement
+    python tests_social.py            # checks for weather, money, plans, friction, romance (~30 s)
+    python tests_paper.py             # checks for ambitions, the newspaper and the people page
+    python demo_cafe.py               # old text demo: random café pairs, 8 people
+    python demo_cafe.py --why         # show why each reaction happened
+    python demo_cafe.py --seed 7 --days 10 --people 15
+    python tests.py                   # checks for every rule below
+    python catalog.py                 # list all topics
+
+## Files
+
+| File              | What it does |
+|-------------------|--------------|
+| `gametime.py`     | Calendar and clock (Stardew Valley calendar, 24-hour clock, 10-minute ticks) |
+| `catalog.py`      | Loads books, films, songs, board games and outdoor activities, and gives each one topics |
+| `people.py`       | People: taste, memory, skills, collection, relationships, character card |
+| `conversation.py` | Two people talking about what they care about |
+| `town.py`         | The map: 11 stops, 3 bus lines, 53 places, route planning |
+| `streets.py`      | Roads, footpaths, bridges, the river, lake and sea, and where buildings stand |
+| `routine.py`      | Households, jobs and shifts, daily schedules |
+| `world.py`        | The town running in time: buses, movement, meetings, what activities do |
+| `weather.py`      | Daily weather by season, snow cover and ice |
+| `economy.py`      | Wages, pensions, cost of living, prices |
+| `education.py`    | Qualifications, courses, who can do which job |
+| `housing.py`      | Rent, landlords, moving to a cheaper or nicer home, social housing |
+| `visitors.py`     | Hotel guests: arriving, staying, leaving (or moving to town) |
+| `boat.py`         | The weekend boat: bookings, sailing, the holiday, coming back |
+| `ambitions.py`    | What people want (a degree, a better job, savings, the boat, a nicer home, ...) |
+| `newspaper.py`    | The weekly newspaper, out every Monday, and its archive |
+| `business.py`     | Businesses (sales, stock, suppliers, wages, rent, closing and reopening) and the bank |
+| `social.py`       | Plans and invitations, game nights, clubs, town events, romance |
+| `lifecycle.py`    | Birthdays, retiring, jobs, moving, newcomers, leaving, moving in, break-ups |
+| `persistence.py`  | Save/load the town in SQLite (population.db) |
+| `views.py`        | Friendship network, charts and diary views |
+| `map_view.py`     | Pygame viewer: click people, buses, stops and buildings to see who is there |
+| `demo_cafe.py`    | Older text demo: random café pairs |
+| `data/`           | Names, ages, books, films, songs, board games, outdoor activities |
+
+## The town
+
+- **Streets.** Main roads carry the buses; streets run through the neighbourhoods;
+  footpaths go through South Park, along the river (River Walk), round the lake, to the
+  beach, the forest, the hills, the fields and out on the pier. The old town around Market
+  Square has winding lanes; Central Station, the University and South Park are laid out in
+  a grid; the villages have a few lanes each. Street names are written on the map.
+- **Everyone follows them.** People walk along streets and paths (out of their door, round
+  the corners, in at the other end); buses drive along their roads, round the bends. Walking
+  times, bus times and plans are worked out along the streets, so trips are as long as the
+  roads make them.
+- **Bridges.** The river can only be crossed on Mill Bridge (Mill Road) or the footbridge on
+  the Lake Path.
+- **Buildings face a street.** Every place stands by a street, near where it was planned,
+  with its door on that street; the panel says which street ("Lives at Harbour Flats, Dock
+  Street"). Grey houses along the streets are scenery (the rest of the town).
+- **R** shows the bus routes on the roads.
+- **3 bus lines, 11 stops.** Lakeside, Central Station, Market Square and Harbour are
+  served by two lines each. They drive at about 24 km/h along the actual road and stop for a minute at each stop,
+  so long stretches take longer: Line 1 and 2 take about 24 minutes end to end, Line 3
+  (with two long stretches) about 34 minutes.
+- **Every bus has a driver.** Bus driver is a job like any other (24 jobs at the Bus
+  Depot by Central Station, paid by the town; the town fills them first). Early shift
+  05:00-14:00, late shift 13:30-24:00, 6 days a week, and rush-hour drivers with a split
+  shift (06:30-09:30 and 14:30-18:30).
+- **A fixed timetable.** Buses leave each end of every line at set times: every 30 minutes,
+  every 20 minutes at weekday rush hours (07-09, 15-18), and every 20 minutes on Lines 1
+  and 3 when the weekend boat leaves (Friday 15-18) and comes back (Sunday 17-20). A bus
+  that is early waits at the stop; at the end of the line it waits for its next departure
+  (a late bus runs its trip late rather than skipping it), so buses stay evenly spaced.
+- **Late buses** after Friday and Saturday: 00:30, 01:30 and 02:30, driven by night drivers.
+- **People plan by the timetable.** They leave home (or wherever they are before) in time
+  to catch the bus that gets them there, a few minutes early at the stop.
+- **Too few drivers?** Every morning the depot counts the day's drivers. If there aren't
+  enough for the full timetable, the most frequent lines run every 40 or 60 minutes instead,
+  evenly spaced (the depot's diary and the news say so). Drivers' days off are staggered so
+  every day has about as many. Driver jobs: 10 early (05:00-14:00), 10 late (13:30-24:00),
+  6 rush-hour (weekdays, split shift), 5 night (Saturday and Sunday 00:00-03:30).
+- **Central Station is where buses start and end.** Line 3 doesn't pass it, so its buses
+  drive "not in service" (white with a coloured border) between the depot and Lakeside.
+  Near the end of a shift a Line 1 or 2 driver hands the bus over at Central Station to a
+  driver waiting at the depot (the bus waits for them to walk over); otherwise, and on
+  Line 3, everyone gets off and the bus goes back to the depot. Drivers work up to 60
+  minutes over rather than leave a gap. After rush hour the extra buses go back.
+- **Running late.** Buses drive slower in rain, snow and storms, and stops take longer when
+  many get on and off, so they fall behind the timetable. People who wait long for a bus,
+  or miss one, arrive late. Late for work: less pay for the shift, and their standing at
+  work drops (late too often: fired). Late for a plan: the friends waiting get a little
+  annoyed (less so if they are easy-going).
+- **Same seed, same town:** a run with the same `--seed` is identical every time.
+- **53 places** around the stops: 18 home blocks, offices, town hall, factory, harbour,
+  university, health centre, school, groceries, book/record/game/sports shops, cafés, bars,
+  cinema, library, a bank, the bus depot, and nature (forest, mountain, lake, river, sea, beach, fields, park).
+- **Routes:** people walk short trips. If walking would take longer than their personal
+  limit (usually 20 min; 10 min for people over 70; 30 min for keen walkers), they take the
+  bus, even if it is up to 30 min slower door to door: walk to a stop, wait, ride, change
+  lines, walk the last bit. About 60% of trips use the bus. After an hour waiting at a
+  stop they give up and walk.
+
+## Daily life
+
+- **Households:** singles, couples and flatmates share a home. Partners start out close.
+- **Roles:** workers (office hours, factory shifts, rotas with evenings/weekends for
+  shops, cafés, bars, cinema, health centre), students, retirees (67+), some unemployed.
+- **Each day's plan** covers 00:00–24:00: sleep (with early birds and night owls),
+  breakfast at home, work or lectures (leaving early enough to be on time), and free time
+  chosen from their tastes:
+  hobbies (season, daylight and setting must fit; age matters for demanding ones),
+  café, bar, cinema, shops, library, board games / game night, a walk in the park, or
+  reading/watching/listening at home. Groceries every 3–4 days per household.
+  Eating and drinking happen automatically at home and at work.
+- **What activities do:** hobbies are experiences and practice (skill grows); the cinema
+  shows 3 films a day; shops sell what's on their wishlist or something that catches their
+  eye; the library lends books; a book takes 3 evenings; game nights need 2+ players.
+- **Meetings:** people in the same place, or on the same bus, may start a conversation
+  (the conversation rules below). Most likely in cafés and bars, between extraverts and
+  people who already like each other. Up to 4 conversations a day, one hour each.
+
+## Viewer
+
+Buttons under the map switch views (Map, Network, Charts, Diary) and control the
+simulation (Pause, Slower, Faster, Next morning, Save, Load). Selecting a person draws a
+**blue line home**, a **green line to their workplace** (the University for students) and a
+red line to where they're heading if it's somewhere else. Buses drive centred on their
+line's road. The keys below do the same as the buttons.
+
+| Key | |
+|---|---|
+| click | a person, bus, stop or building; names in the panel can be clicked too |
+| SPACE, UP/DOWN | pause, speed (8 steps: 1 game hour = 3 s ... 6 min) |
+| M / G / C / D | map / friendship network / charts / diary of the selected person or business |
+| B | all businesses: cash, last week's profit, debt, staff, customers (click one for its diary) |
+| W | the newspaper (left/right or the numbers at the top: older issues) |
+| P | everyone, A-Z by surname, with age, job, home and mood; click a name (wheel / Page Up/Down to scroll) |
+| T | the selected person's last conversation |
+| TAB | a random person |
+| N | skip to tomorrow morning |
+| S / L | save to / load from population.db |
+
+- **Which version am I running?** The window title, the bottom-right corner and the
+  terminal show the version and the folder it runs from.
+- **Names are links.** In "What's happening" and in the diaries, the names of people and
+  places are blue: click one to select that person or place.
+- **Diary of a business:** select a shop, café, bar, the cinema, the factory, the bank...
+  and press D (or the Diary button). It shows its week: the day's books (customers, sales,
+  costs, profit, cash), who came in, who worked a shift, staff who were late, things that
+  sold out, loans, layoffs, closing and reopening, plus a chart of its cash. The panel on
+  the right shows its cash and last week's profit.
+- **Smooth movement.** Nobody jumps: people walk at walking speed, wait at the stop, ride
+  the bus along the road and walk the last bit, even within one 10-minute step. Shut-down
+  businesses are greyed out on the map.
+- The friendship network is recalculated every 6 game hours (and when you open it). Only
+  people whose ties changed (a new friend, a new couple, a new dislike...) move; they
+  glide to their new place over about a second. Everyone else stays exactly where they are.
+- **Status follows the picture.** The panel shows what someone is doing at the moment
+  they are drawn: walking while they're still on their way, "reading at home" once they
+  are through the door.
+- The viewer never runs more than one step per frame. If the window stalls, the town waits
+  instead of jumping ahead.
+
+## Social life
+
+- **Plans:** a good conversation often ends with a plan ("let's go hiking on Saturday").
+  Outgoing people invite friends, couples go on dates, board game fans invite 2–4 friends
+  home for a game night, and outgoing people throw birthday parties. Guests can say no:
+  not keen on the host, don't like the activity, can't afford it, too tired, or *won't go if
+  someone they can't stand is coming*. Rain calls off outdoor plans. Not showing up hurts.
+- **Clubs** (weekly): Thursday Pub Quiz, Saturday Hiking Club, Book Circle, Board Game Club,
+  Sunday Football, Film Club, Sea Bathers. Members talk friends into joining; members who
+  can't stand other members drop out.
+- **Town events:** each season has concerts (tribute and genre nights), a film festival,
+  market days, football matches, a book fair, and a beach party (summer) or Christmas market
+  (winter). People go if it suits their taste, money and the weather, and more readily if
+  friends are going. Venues have a capacity.
+- **Gossip:** sometimes a turn in a conversation is about someone else. Praise gives that
+  person a good reputation with the listener before they've even met; bad-mouthing a bad
+  one. Listeners who know the person take sides a little, or defend them.
+- **Romance (adults):** single close friends who are attracted to each other may start
+  dating and move in together after a while.
+- **Couples wear down** from money worries, bad moods, too little time together (opposite
+  shifts) and rows, which are likelier when they disagree a lot or are stressed. Jealousy
+  flares when a partner gets close to someone attractive. Good moods mend things. When
+  feelings fall low enough they split up (a few couples a year): the one who moves out takes
+  any free home. Afterwards exes avoid each other for a while, mutual friends take sides
+  (cooling towards one of them), and both are heartbroken for a while (no dating) or
+  bounce back fast (a rebound). Now and then exes who still like each other get back together.
+- **Life changes:** birthdays and ageing, retiring at 67, students graduating, the
+  unemployed finding jobs, unhappy workers switching, people moving house, newcomers
+  arriving, and the lonely and miserable sometimes leaving town.
+
+## Not everyone likes each other
+
+- **Chemistry:** every pair has a fixed chemistry. About 40% of pairs clash (bigger
+  personality differences, two prickly people), about 25% click. Every meeting nudges the
+  relationship towards it, and chemistry amplifies good or bad moments.
+- **Friendship budget:** people keep up 3–8 close friendships (more for extraverts);
+  beyond that the weakest fade. Friendships fade without contact.
+- **Grudges last:** strong dislikes hardly fade.
+- **Avoiding people:** people pick a different café or bar if someone they dislike is a
+  regular there; walk out when their foe arrives; pointedly ignore each other; decline
+  invitations if a foe is coming; leave clubs.
+- **Forced contact:** at work and in clubs people talk to whoever is there, so clashing
+  coworkers keep grating on each other. **Rivals**: much in common, but they clash.
+  **Sore losers** at game night resent the winner.
+- Over a game year, roughly half the town dislikes at least one person, with 50–60 dislike
+  pairs and a handful of rivalries at any time; people have about 7 friends each.
+
+## Weather, money, mood and energy
+
+- **Weather** each day by season (sunny, cloudy, rain, snow, storm), with snow cover and
+  frozen lakes. Skiing needs snow, skating needs ice, swimming and picnics need warm dry
+  days; rain sends people to cafés, the cinema and home. Shown on the map.
+- **Money:** wages per shift (paid by the employer), student allowance, pension,
+  unemployment benefit; cost of living, groceries, coffee, drinks, films, purchases,
+  tickets. Short of money, people choose free things.
+
+## Qualifications and jobs
+
+- **Three qualifications:** high school, college and driver licence. Jobs that need one:
+
+  | Needs | Jobs |
+  |---|---|
+  | driver licence | bus driver, rush-hour driver |
+  | college | teacher, lecturer, nurse, bank clerk, office worker, civil servant |
+  | high school | factory and dock workers, librarian, shop staff in the book, record, sports and game shops, cinema host |
+  | nothing | shop assistant (grocer), barista, bartender |
+
+- **Nobody unqualified is hired.** If no qualified person applies, the job stays empty (the
+  Businesses view shows staff numbers; an empty driver job means fewer buses).
+- **Qualified jobs pay more** (college jobs 1 550-1 800 kr a shift, drivers 1 350, high
+  school jobs 1 000-1 300, others about 900), so people go for them, and workers move up
+  when a better-paid job they qualify for comes free.
+- **Getting qualified:**
+  - *From the start:* most adults have high school, about 4 in 10 a college degree, 1 in 4 a
+    driver licence (depending on age).
+  - *Students graduate* after 70 days of lectures and then look for work (or leave without a
+    degree at 27).
+  - *Courses:* driving lessons at the Bus Depot (Tue and Thu 18-20, 8 lessons, 8 000 kr),
+    adult high school at South School (Mon and Wed 18-21, 24 evenings, 3 000 kr), evening
+    college at the University (Tue and Thu 18-21, 40 evenings, 12 000 kr). People who are
+    out of work, or in a poorly paid job (especially curious, open people), sign up when
+    it would get them a better job and they can afford it and the evenings fit their
+    shifts. The course ends with a test or exam that can be failed: then a few more
+    sessions and another try (they give up after four).
+  - *Trained on the job:* when a job that needs a qualification has been empty for two
+    weeks, the employer pays for someone's course (one trainee at a time) and keeps the job
+    for them until they pass.
+- **News:** passing, graduating and failing is news people tell others in the following
+  week. Friends are happy for them, rivals aren't impressed. People also talk about their
+  evening classes.
+- **In the panel:** each person's qualifications, course progress (and who pays), and a
+  student's lecture days towards a degree.
+
+## Housing and the hotel
+
+- **Rent.** Every home has a weekly rent per household (Student Housing 1 400 kr, cottages and
+  flats about 1 800-2 800, houses 3 000-3 600, Market Lofts 3 800, Lakeside Villas 4 200),
+  paid on Monday mornings and shared by the household, so living alone costs more. (Daily
+  living costs are lower now that rent is separate.)
+- **Landlords** are businesses: Fjordby Housing owns the blocks of flats, Coast Homes the
+  houses, cottages, villas and farms. Rent comes in, upkeep and wages go out; their diaries
+  show who paid, who fell behind and who moved.
+- **Falling behind.** A household that can't pay is a week behind (and worried). After two
+  missed weeks it moves to a home it can afford, or, if there is none, to **Westhill
+  Court**, the town's social housing at Westhill (700 kr a week; the town pays the rest).
+  When their money has recovered they move out again. Households doing well now and then
+  move to a nicer home. Clicking a home shows its rent, free flats and landlord; the person
+  panel shows their share of the rent and if they are behind.
+- **Harbour Hotel** (10 rooms, 2 receptionists and 2 housekeepers). Tourists (more in summer
+  and at weekends, 2-5 nights) and business travellers (weekdays, 1-2 nights) arrive by
+  train at Central Station, walk to the hotel, pay 900 kr a night, and spend their days like
+  locals off work: cafés, the pub, the beach, shops, the cinema, the forest, talking to people.
+  On their last day they check out at 11:00 and walk back to the station. A guest who made
+  friends here, or started seeing someone, may move to town instead.
+
+## The weekend boat
+
+- **Ferry Quay** at the Harbour: the boat leaves **Friday 18:00** and comes back **Sunday
+  18:00** (it sails off the map). 20 passengers and 5 crew; the crew are townspeople with
+  a boat-crew job (Fridays, well paid).
+- **Booking ahead** (Monday to Thursday) is needed, at 10 000 kr a ticket. On Friday any seats
+  left are sold 30% off (7 000 kr). Only people who can afford it (with rent still covered)
+  book, and not too often. Partners nearly always go together; sometimes flatmates or close
+  friends come along; some go alone.
+- Travellers are at the quay by 17:00 (the extra buses help). Anyone who misses it loses the
+  ticket. On board and on holiday they talk a lot more, and **relationships change more
+  than usual, both ways**: holiday friendships, holiday romances, and rows (some couples come
+  back closer, some split up). They come back rested, with full energy and in a better mood.
+- Click the quay to see who has booked, or the boat while it is moored.
+
+## Ambitions
+
+Every adult has a goal or two, shown in the person panel ("Wants to ..."):
+
+- **Career and education:** get a driver licence, a high school diploma or a college degree
+  (they sign up for a course much sooner), or a better-paid job (they look for one more often
+  and take smaller steps up).
+- **Money and home:** save a sum (they spend less on going out and put money aside), go on
+  the weekend boat (much likelier to book), or move to a nicer home (the household looks
+  for one more often).
+- **Love and friends:** move in with the person they are dating (sooner than they otherwise
+  would), or have more close friends (they go out to cafés, bars and game nights more).
+- **Hobbies:** get really good at a game or an outdoor activity they already do (they do it
+  more), or build a collection of books, films, records or games (they visit that shop more).
+
+Reaching a goal is news (it's in What's happening and the paper), lifts their mood and shows
+in the panel; a few weeks later they pick a new one. Goals nobody gets anywhere with are
+given up after a year or so. In a year about 180 goals are reached.
+
+## The newspaper
+
+**The Harbour Post** comes out every Monday morning (W, or the Paper button): the week's
+biggest story on the front page, then town talk (new couples, break-ups, rows overheard),
+goals reached, business (closures, openings, the best and toughest week), jobs and situations
+vacant, comings and goings, homes and rent, courses and degrees, the weekend boat, the buses
+(punctuality, rides, too few drivers), birthdays, the hotel, last week's weather and what's
+on this week. Names are links. Every issue is kept: use the numbers at the top, or left/right.
+
+## The people page
+
+P (or the People button) lists everyone, by surname, with age, job, home and mood: hotel
+guests, people away on the boat and (in grey) people who have moved away. Click a letter to
+jump, scroll with the wheel, click a name to select them.
+
+## Businesses and the bank
+
+- **Every shop, café, bar, the cinema, the factory, the harbour works and the offices
+  keep books.** They earn from what they sell to the townspeople, to visitors from outside
+  town (not simulated: walk-in trade that follows the season, the weather and the
+  business's reputation in town) and to other businesses. They pay for stock, wages at the
+  end of each shift, rent and interest.
+- **Stock and suppliers.** Stock is ordered every night. Cafés buy part of theirs from the
+  nearest grocer, bars too; grocers buy fish from the harbour works; the sports shop buys
+  from the factory; the rest comes from a wholesaler outside town. Run out, and customers
+  leave empty-handed ("sold out").
+- **Producers** (factory, harbour works, offices) sell what they make outside town: the
+  more shifts are worked, the more they earn.
+- **Good and bad businesses.** Each business has its own luck (some are better run than
+  others), and trade drifts up and down. From day 28, what the townspeople spend there
+  makes the difference.
+- **Hard times.** A business losing money cuts staff (the one with the worst record at work
+  goes first) and buys less stock. When it does well again, it hires. If it runs out of
+  money and the bank won't lend more, it closes: the staff lose their jobs, plans and
+  events there are cancelled, regulars find another place. After 2–6 weeks someone opens a
+  new business in the empty premises, often a local who is out of work, with a start-up
+  loan; they become the owner.
+- **Public places** (town hall, university, health centre, school, library) are paid for
+  by the town and never close.
+- **The bank** (Fjord Savings Bank, by Central Station, open Mon–Sat 09–16) keeps
+  everyone's savings and pays 2% a year. Every night people keep a buffer in their
+  everyday account (thrifty people a small one) and the rest goes to savings; when the
+  buffer runs low they take money out of savings.
+- **Loans.** People who are broke with no savings go to the bank during opening hours to
+  ask for a loan (workers 15 000 kr, students 8 000, retirees 10 000, unemployed 4 000),
+  paid back daily over 8 weeks with interest. Missed payments make them worried; miss too
+  many and the bank says no next time. Businesses get credit without a visit, up to about
+  20 days of costs, unless they are losing too much.
+- **Energy** drains while awake (more at physical jobs and hard hobbies) and returns with
+  sleep. Tired people go out less, skip hard hobbies, decline plans and go to bed early.
+- **Mood** follows weather, conversations, loneliness, romance, parties and experiences,
+  and settles back to each person's own baseline. Bad moods make people shorter with
+  others; good moods make them more open and sociable.
+
+## Saving
+
+`S` in the viewer saves to `population.db` (your original database file name): a snapshot to
+resume exactly, plus readable tables `people`, `relationships`, `events`, `days`,
+`businesses`, `business_days` and `loans`. `L` or `python map_view.py --load` continues it.
+Towns saved by earlier versions (before businesses and the bank) can't be loaded.
+
+## Interests
+
+- **Five kinds of things:** 923 books, 1000 films, 500 songs, 30 board games, 30 outdoor
+  activities. Each has topics, 204 in total. Topics with the same name connect across
+  kinds: *Romance* books and *Romance* songs, *Nature* in books, Wingspan and birdwatching.
+- **Songs** get topics from genre ("Soul"), decade ("1970s music"), mood ("Heartbreak") and
+  artist, for artists with 5+ songs ("The Beatles songs").
+- **Category attitude:** for each of Books, Film, Music, Board games and Outdoors, a person is
+  a *fan*, *casual*, *indifferent* or *dislikes* it. Everyone is a fan of something; nobody
+  has to like everything.
+- **Interest** per topic, -1 (hates) to +1 (loves).
+
+## Memory, taste and skill
+
+- **Memory:** people remember *what* they've experienced and *how much they liked it*.
+  Not when, and not who it came from.
+- **Experience shapes taste durably:** each experience moves the taste for its topics.
+  A song counts less than a book or film.
+- **Talk shapes taste temporarily:** enthusiasm picked up in conversation fades back
+  towards core taste unless experience backs it up.
+- **Acquired taste:** repeated exposure to a disliked topic softens it, more for open
+  people. The effect grows with each exposure (up to 8).
+- **Skill (0–10)** for board games and outdoor activities grows with practice,
+  independently of enjoyment. Someone can be skilled but bored, or a keen beginner.
+- **Ownership:** books, films, records and board games. Everyone starts with a
+  collection that matches their taste (fans own more). Activities can't be owned.
+
+## Conversations
+
+Each person talks 3 times and responds 3 times. The speaker picks something they feel
+strongly about, adapts to what the listener likes, and avoids topics, and whole
+categories, that fell flat.
+
+| Listener reaction | Listener → speaker | Speaker → listener |
+|---|---|---|
+| Shared love / shared dislike / curious | warmer | warmer |
+| Indifferent, polite nod, bored "mm" | no change | no change |
+| Dislikes it, polite | cooler (more for strong feelings) | no change |
+| Dislikes it, blunt | cooler | cooler |
+
+For games and activities, skill colours the reply: "I can show you the ropes" (expert
+to beginner), "We should go together" (both skilled). This gives a small warmth bonus.
+
+## Tuning knobs
+
+- `town.py`: `STOPS`, `LINES`, `PLACES` (the map), `OPENING`, `BUS_EVERY`, `WALK_PX_PER_TICK`,
+  `DEFAULT_WALK_LIMIT`, `BUS_SLACK` (how readily people take the bus),
+  `BUS_SPEED`, `BUS_DWELL` (bus speed and time at each stop)
+- `routine.py`: `JOB_TYPES` (shifts and rotas), planner weights in `Planner._options`
+- `world.py`: `MEET_CHANCE` per place, `MAX_TALKS_PER_DAY`, `BOOK_SESSIONS`, `FOE`,
+  `World.chemistry` (how often pairs clash)
+- `people.py`: `FRIEND_BUDGET`, `WARMTH_FADE`, `MOOD_SETTLE`
+- `social.py`: `CLUBS`, `VENUE_CAPACITY`, invitation chances in `Social.daily`
+- `town.py`: `BUS_PLAN` (buses per line, normal and rush hour), `RUSH`, `SERVICE`;
+  `routine.py`: driver shifts in `JOB_TYPES["depot"]` and `RUSH_DRIVER`
+- `economy.py`: wages and prices; `weather.py`: season probabilities, `Weather.bus_factor`
+- `business.py`: `RETAIL` (cost of goods, rent, local suppliers), `PRODUCERS`, `SEASON`,
+  interest rates, `PERSON_LOAN`, `LOAN_DAYS`; luck per business is `margin` in `Economy.__init__`
+
+- `PersonFactory.ATTITUDE_WEIGHTS`, `BASE_KNOWN`, `KNOWN_MULT`, `FAVOURITES`,
+  `OWN_CHANCE`, `PRACTICE_MEAN`: what people start with
+- `Person.EXPERIENCE_SHIFT`, `EXPERIENCE_WEIGHT`, `ACQUIRE_RATE`, `ACQUIRE_CAP`: how taste changes
+- `Person.LEARNING_RATE`: how fast skill grows
+- `Person.WARMTH_FADE`, `CORE_PULL`: daily fading
+- `Conversation.WARMTH_STEP`, `INFLUENCE`, `SPEAKER_WARMTH`, `SKILL_BONUS`
+- `Relationship.label`: thresholds for acquaintance / friend / close friend / dislikes
+- `conversation.TOPIC_PHRASES`, `TOPIC_NOUNS`: how topics are described in speech

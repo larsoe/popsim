@@ -1,0 +1,265 @@
+"""
+newspaper.py - The town's weekly newspaper, out every Monday morning.
+
+The paper collects the week's news as it happens (World.log passes everything
+on to note()), and on Monday publish() turns it into an issue: a front-page
+story, then sections (town talk, goals reached, business, comings and goings,
+homes and rent, courses, the weekend boat, buses, birthdays, the hotel, the
+weather and what's on this week). Every issue is kept in `issues` (the
+archive). Each item is (text, [person ids]) so the viewer can make the names
+clickable.
+"""
+
+import random
+import re
+from collections import Counter
+from dataclasses import dataclass, field
+
+from gametime import DAYS_PER_SEASON
+from social import WEEKDAY_NAMES
+
+NAME = "The Harbour Post"
+MAX_ITEMS = 7
+HEADLINES = {
+    "back": ["Back together!", "Second time lucky?", "Love finds a way back"],
+    "move_in": ["A couple sets up home", "Moving in together", "Two names on one door"],
+    "dating": ["Love is in the air", "A new romance", "Hearts aflutter"],
+    "goal": ["A dream come true", "Hard work pays off", "Made it!", "Goal reached"],
+    "new_business": ["New business in town", "Open for business", "A fresh start on the high street"],
+    "job_loss": ["Job losses", "Hard times at work", "Staff let go"],
+    "arrival": ["Welcome to town", "A new face in town", "New neighbours"],
+    "farewell": ["A farewell", "Leaving town", "Goodbye, and good luck"],
+    "hard_times": ["Hard times", "Rent troubles", "A difficult move"],
+    "boat": ["All aboard!", "Anchors aweigh", "Weekend at sea", "Off to sea"],
+}
+
+
+@dataclass
+class Issue:
+    number: int
+    date: object                           # GameTime (Monday morning)
+    headline: str = ""
+    lead: tuple = ("", [])                 # (text, ids)
+    also: list = field(default_factory=list)
+    sections: list = field(default_factory=list)   # [(title, [(text, ids)])]
+
+
+class Newspaper:
+    def __init__(self, world):
+        self.world = world
+        self.week = []                     # (GameTime, kind, text, ids) since the last issue
+        self.issues = []
+        self._stats = Counter()
+
+    def note(self, when, kind, text, ids):
+        if kind in ("paper", "day", "talk", "plans", "culture", "games", "hobby", "clubs", "shop", "work", "friction"):
+            return
+        self.week.append((when, kind, text, list(ids)))
+
+    # ---- making an issue ----
+
+    def publish(self, date):
+        w = self.world
+        if not self.week and self.issues:
+            return None
+        issue = Issue(len(self.issues) + 1, date)
+        stories = []                        # (score, headline, text, ids)
+        sec = {}
+
+        def add(title, text, ids=()):
+            sec.setdefault(title, []).append((text, list(ids)))
+
+        pick = random.Random(f"{w.seed}-paper-{issue.number}")
+
+        def H(kind):
+            return pick.choice(HEADLINES[kind])
+
+        birthdays = []
+        counts = Counter()
+        holiday = []
+        for t, kind, text, ids in self.week:
+            if kind == "romance":
+                if "had a row" in text:
+                    counts["rows"] += 1
+                    continue
+                if "is jealous" in text:
+                    counts["jealous"] += 1
+                    continue
+                add("Town talk", text, ids)
+                if " split up" in text:
+                    a, b = text.split(" and ", 1)[0], text.split(" and ", 1)[1].split(" split up")[0]
+                    stories.append((6, f"{a} and {b} split up", text, ids))
+                elif "got back together" in text:
+                    stories.append((6, H("back"), text, ids))
+                elif "moved in together" in text:
+                    stories.append((5, H("move_in"), text, ids))
+                elif "started dating" in text:
+                    stories.append((3, H("dating"), text, ids))
+            elif kind == "ambition":
+                add("Goals reached", text.replace(" reached a goal:", ""), ids)
+                stories.append((3.5, H("goal"), text.replace(" reached a goal:", ""), ids))
+            elif kind == "business":
+                if "closed down" in text:
+                    add("Business", text, ids)
+                    stories.append((10, f"{text.split(' has closed down')[0]} closes its doors", text, ids))
+                elif "used to be" in text:
+                    add("Business", text, ids)
+                    stories.append((8, H("new_business"), text, ids))
+                elif "let" in text and "go" in text:
+                    add("Business", text, ids)
+                    stories.append((4, H("job_loss"), text, ids))
+                elif "hiring" in text:
+                    add("Business", text, ids)
+                elif "sold out" in text or "shelves empty" in text or "wanted" in text:
+                    counts["sold out"] += 1
+            elif kind == "life":
+                m = re.match(r"(.+) turned (\d+)$", text)
+                if m:
+                    birthdays.append((m.group(1), int(m.group(2)), ids))
+                elif "moved to town" in text:
+                    add("Comings and goings", text, ids)
+                    stories.append((3, H("arrival"), text, ids))
+                elif "moved away from town" in text:
+                    add("Comings and goings", text, ids)
+                    stories.append((3, H("farewell"), text, ids))
+                elif "retired" in text:
+                    add("Comings and goings", text, ids)
+                elif " moved from " in text:
+                    add("Homes and rent", text, ids)
+                    if "Westhill Court" in text:
+                        stories.append((4.5, H("hard_times"), text, ids))
+                elif " moved to " in text:
+                    add("Homes and rent", text, ids)
+                else:
+                    add("Jobs", text, ids)
+            elif kind == "money":
+                if "couldn't pay the rent" in text:
+                    add("Homes and rent", text, ids)
+                elif "loan" in text:
+                    add("Business", text, ids)
+            elif kind == "study":
+                if "now has" in text or "started" in text or "dropped out" in text or "gave up" in text:
+                    add("Courses and degrees", text, ids)
+            elif kind == "boat":
+                if "booked" in text:
+                    counts["booked"] += len(ids)
+                else:
+                    add("The weekend boat", text, ids)
+                if "left the Harbour" in text:
+                    stories.append((2.5, H("boat"), text, ids))
+            elif kind == "holiday":
+                names = [w.everyone[i].person.first_name for i in ids if i in w.everyone]
+                who = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+                holiday.append((f"On holiday, {who}: {text.replace('Holiday: ', '')}", ids))
+            elif kind == "visitors":
+                if "checked out" in text:
+                    counts["guests"] += 1
+            elif kind == "events":
+                if "cancelled" in text:
+                    add("What's on", text, ids)
+            elif kind == "buses":
+                if "Too few" in text:
+                    counts["thin days"] += 1
+
+        # The front page: the biggest story of the week
+        stories.sort(key=lambda s: -s[0])
+        if stories:
+            _, issue.headline, text, ids = stories[0]
+            issue.lead = (text, ids)
+            seen = {text}
+            for _s, _h, text, ids in stories[1:]:
+                if text not in seen and len(issue.also) < 3:
+                    issue.also.append((text, ids))
+                    seen.add(text)
+        else:
+            issue.headline = "A quiet week in town"
+            issue.lead = ("Nothing much happened, and that's just how some people like it.", [])
+
+        heard = []
+        if counts["rows"]:
+            n = counts["rows"]
+            heard.append(f"{n} row{'s' if n > 1 else ''} between couples")
+        if counts["jealous"]:
+            n = counts["jealous"]
+            heard.append(f"{n} jealous moment{'s' if n > 1 else ''}")
+        if heard:
+            add("Town talk", "Overheard this week: " + " and ".join(heard) + ".")
+        if counts["booked"]:
+            add("The weekend boat", f"{counts['booked']} people booked tickets this week.")
+        for text, ids in holiday[:2]:
+            add("The weekend boat", text, ids)
+        # Business: the week's best and worst (shops, cafés and the like)
+        e = w.economy
+        week = []
+        for b in e.businesses.values():
+            if b.public or b.kind in ("bank", "housing") or not b.open:
+                continue
+            h = b.history[-7:]
+            if h:
+                week.append((sum(d["profit"] for d in h), b))
+        if len(week) >= 2:
+            week.sort(key=lambda x: (x[0], x[1].name))
+            best, worst = week[-1], week[0]
+            add("Business", f"Best week: {best[1].name} ({best[0]:+,.0f} kr). "
+                            f"Toughest: {worst[1].name} ({worst[0]:+,.0f} kr).".replace(",", " "))
+        if counts["sold out"]:
+            add("Business", f"Customers found something sold out {counts['sold out']} times.")
+        if w.vacancies:
+            titles = Counter(j.title for j in w.vacancies)
+            jobs = ", ".join(f"{n} {t}" if n == 1 else f"{n} × {t}" for t, n in sorted(titles.items())[:5])
+            add("Jobs", f"Situations vacant: {jobs}" + (" and more" if len(titles) > 5 else "") + ".")
+        # Buses
+        now = Counter(w.stats)
+        delta = {k: now[k] - self._stats.get(k, 0) for k in ("bus stops", "bus stops late", "bus rides",
+                                                              "late for work")}
+        self._stats = now
+        if delta["bus stops"]:
+            on_time = 100 * (1 - delta["bus stops late"] / delta["bus stops"])
+            rides = f"{delta['bus rides']:,}".replace(",", " ")
+            line = f"Buses were on time (within 5 minutes) at {on_time:.0f}% of stops, with {rides} rides."
+            if counts["thin days"]:
+                line += f" {counts['thin days']} day{'s' if counts['thin days'] > 1 else ''} with too few drivers."
+            add("Buses", line)
+        if delta["late for work"]:
+            add("Buses", f"People were late for work {delta['late for work']} times.")
+        # Birthdays
+        if birthdays:
+            birthdays.sort(key=lambda b: b[0].split()[-1])
+            names = ", ".join(f"{n} ({a})" for n, a, _ in birthdays[:12])
+            more = f" and {len(birthdays) - 12} more" if len(birthdays) > 12 else ""
+            add("Birthdays", f"Happy birthday to {names}{more}!", [i for *_, ids in birthdays for i in ids])
+        # The hotel
+        if counts["guests"]:
+            hotel = w.visitors.hotel.name
+            add("Hotel", f"{counts['guests']} guests checked out of {hotel} this week; "
+                         f"{len(w.visitors.guests())} staying now.")
+        # Weather and what's on
+        days = w.history[-7:]
+        if days:
+            kinds = Counter(d["weather"] for d in days if d.get("weather"))
+            add("Weather", "Last week: " + ", ".join(f"{k} {n} day{'s' if n > 1 else ''}"
+                                                       for k, n in kinds.most_common()) + ".")
+        today = date.total_days
+        upcoming = sorted((ev for ev in w.social.events if today <= ev.day < today + 7 and not ev.cancelled),
+                          key=lambda ev: (ev.day, ev.start))
+        for ev in upcoming[:5]:
+            wd = WEEKDAY_NAMES[(ev.day % DAYS_PER_SEASON) % 7]
+            add("What's on", f"{wd}: {ev.name} at {ev.place.name}" + (f" ({ev.price} kr)" if ev.price else ""))
+        if w.showing:
+            add("What's on", "At the cinema: " + ", ".join(f.short_title for f in w.showing))
+
+        order = ["Town talk", "Goals reached", "Business", "Jobs", "Comings and goings", "Homes and rent",
+                 "Courses and degrees", "The weekend boat", "Buses", "Birthdays", "Hotel", "Weather",
+                 "What's on"]
+        for title in order:
+            items = sec.get(title)
+            if not items:
+                continue
+            if len(items) > MAX_ITEMS:
+                rest = len(items) - (MAX_ITEMS - 1)
+                items = items[:MAX_ITEMS - 1] + [(f"... and {rest} more.", [])]
+            issue.sections.append((title, items))
+        self.issues.append(issue)
+        self.week = []
+        w.log("paper", f"{NAME} no. {issue.number} is out: \"{issue.headline}\"", [])
+        return issue

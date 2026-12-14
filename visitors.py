@@ -1,0 +1,139 @@
+"""
+visitors.py - Guests at the Harbour Hotel.
+
+Tourists and business travellers come by train to Central Station, walk to
+the hotel, and stay 1-5 nights (business travellers on weekdays, 1-2 nights;
+more tourists in summer and at weekends). The hotel has 10 rooms.
+
+While here they live like the locals' days off: cafés, the pub, the beach,
+the forest, shops, the cinema, and they talk to people. On their last day
+they check out at 11:00 and walk to the station. A visitor who has made
+friends here (or started seeing someone) may decide to move to town instead.
+"""
+
+from dataclasses import dataclass
+
+from gametime import TICKS_PER_DAY
+
+ROOMS = 10
+ROOM_PRICE = 900                  # kr a night
+H = TICKS_PER_DAY // 24
+SEASON = {"Spring": 1.0, "Summer": 1.8, "Fall": 0.8, "Winter": 0.6}
+
+
+@dataclass(eq=False)
+class Visit:
+    kind: str                     # "tourist" or "business"
+    leave_day: int
+    arrive: int                   # tick they arrive at the station
+    leaving: bool = False
+
+
+class Visitors:
+    def __init__(self, world):
+        self.world = world
+        self.pending = []         # (tick, Life) arriving today
+
+    @property
+    def hotel(self):
+        return self.world.town.by_kind["hotel"][0]
+
+    def guests(self):
+        return [l for l in self.world.lives if l.role == "visitor"]
+
+    def daily(self, date):
+        """At midnight: charge the night, and who arrives today."""
+        w, rng = self.world, self.world.rng
+        e = w.economy
+        guests = self.guests()
+        for l in guests:
+            if l.visit.leave_day > date.total_days:
+                e.sale(self.hotel, ROOM_PRICE, l.person)
+                l.person.money -= ROOM_PRICE
+        if self.hotel.closed:
+            return
+        free = ROOMS - len(guests) - len(self.pending)
+        wd = date.weekday_index
+        tourists = 1.1 * SEASON[date.season] * (1.6 if wd in (4, 5) else 1.0)
+        business = 0.9 if wd < 4 else 0.1
+        for kind, rate in (("tourist", tourists), ("business", business)):
+            n = sum(1 for _ in range(4) if rng.random() < rate / 4)
+            for _ in range(n):
+                if free <= 0:
+                    break
+                free -= 1
+                nights = rng.randint(1, 2) if kind == "business" else rng.randint(2, 5)
+                self._book(kind, date, nights)
+
+    def _book(self, kind, date, nights):
+        w, rng = self.world, self.world.rng
+        from routine import Life, init_life
+        p = w.factory.create(w.now)
+        while p.age(w.now) < 20:
+            p = w.factory.create(w.now)
+        p.money = rng.uniform(8000, 25000) + ROOM_PRICE * nights
+        p.savings = 0.0
+        p.thrift = rng.random()
+        life = Life(person=p, home=self.hotel, household=[], role="visitor",
+                    chronotype=rng.randint(-4, 4),
+                    jitter=(rng.uniform(-0.45, 0.45), rng.uniform(-0.45, 0.45)))
+        life.household.append(life)
+        init_life(life, w.town, w.now, rng)
+        arrive = date.ticks + rng.randint(9 * H, 19 * H)
+        life.visit = Visit(kind, date.total_days + nights, arrive)
+        self.pending.append((arrive, life))
+
+    def tick(self):
+        """Arrivals at the station; check-outs at 11:00 on the last day."""
+        w = self.world
+        for item in [x for x in self.pending if x[0] <= w.tick]:
+            self.pending.remove(item)
+            self._arrive(item[1])
+        if w.now.tick_of_day < 11 * H:
+            return
+        today = w.now.total_days
+        for l in self.guests():
+            v = l.visit
+            if v.leave_day <= today and not v.leaving and l.loc is not None and not l.driving:
+                if self._stays(l):
+                    continue
+                v.leaving = True
+                w.depart_by_train(l)
+
+    def _arrive(self, life):
+        w = self.world
+        w.add_life(life)
+        w.economy.sale(self.hotel, ROOM_PRICE, life.person)        # the first night
+        life.person.money -= ROOM_PRICE
+        w.planner.plan_day(life, w.now.start_of_day(), w)
+        what = "on business" if life.visit.kind == "business" else "on holiday"
+        nights = life.visit.leave_day - w.now.total_days
+        w.arrive_by_train(life)
+        w.log("visitors", f"{life.person.name} arrived {what}, staying {nights} "
+              f"night{'s' if nights != 1 else ''} at {self.hotel.name}", [life.person.id],
+              places=[self.hotel])
+
+    def _stays(self, l):
+        """Made friends (or fell for someone)? Some stay for good."""
+        w, rng = self.world, self.world.rng
+        p = l.person
+        friends = sum(1 for pid, r in p.relations.items() if r.warmth > 0.4 and r.meetings >= 2
+                      and pid in w.by_id and w.by_id[pid].role != "visitor")
+        dating = w.social.partner_of(l) is not None
+        if not (dating or friends >= 2) or rng.random() > (0.8 if dating else 0.35):
+            return False
+        free = w.life_events.free_homes()
+        if not free:
+            return False
+        from routine import assign_role
+        home = min(free, key=lambda h: (w.housing.rent_of(h), h.id))
+        l.visit = None
+        l.role = "worker"
+        assign_role(l, w.now, rng, w.vacancies)
+        w.life_events._move(l, home, [])
+        w.economy.setup_person(p)
+        why = "fell for someone here" if dating else "made friends here"
+        w.log("life", f"{p.name} {why} and moved to town ({home.name}, {l.describe_role()}) "
+              f"instead of going home", [p.id])
+        w.planner.plan_day(l, w.now.start_of_day(), w)
+        return True

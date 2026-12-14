@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+population.db
+*.db
