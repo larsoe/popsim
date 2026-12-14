@@ -394,7 +394,8 @@ class DiaryView:
                   ("Bills", ("Bills",)), ("Tax", ("Income tax",)), ("Events", ("Ticket",)),
                   ("Courses", ("Course",)), ("Stays and travel", ("night", "boat")),
                   ("Faith", ("collection",)), ("Loans", ("Loan",)),
-                  ("Pets", ("Pet food", "vet", "goldfish", "lead", "scratching", "bowl")), ("Plants and garden", ("Plant", "garden",
+                  ("Pets", ("Pet food", "vet", "goldfish", "lead", "scratching", "bowl")),
+                  ("Health and fitness", ("Doctor", "gym", "Gym", "trainer", "Sick pay")), ("Plants and garden", ("Plant", "garden",
                                                                                               "Flowers", "Seeds"))]
 
     def category(self, what, kind):

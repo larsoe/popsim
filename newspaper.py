@@ -182,6 +182,9 @@ class Newspaper:
                     stories.append((5, H("cuts"), text, ids))
                 elif "first decisions" in text:
                     stories.append((5.5, H("decisions"), text, ids))
+            elif kind == "health":
+                if "joined" not in text:
+                    add("Health", text, ids)
             elif kind == "pets":
                 if "had" in text and ("puppies" in text or "kittens" in text):
                     add("Pets", text, ids)
@@ -224,6 +227,12 @@ class Newspaper:
             garden.append(f"{counts['garden died']} homes lost plants for want of water")
         if garden:
             add("Gardens", "This week: " + "; ".join(garden) + ".")
+        st = w.stats
+        flu = st["flu"] - self._stats.get("flu", 0)
+        sick = st["sick days"] - self._stats.get("sick days", 0)
+        if flu or sick:
+            add("Health", f"{flu} people caught the flu this week" + (f"; {sick} sick days were taken" if sick else "")
+                + (". Wash your hands!" if flu > 10 else "."))
         if counts["new pets"]:
             add("Pets", f"{counts['new pets']} new pets found homes in town this week.")
         # Sports: the league table and the next game
@@ -316,7 +325,6 @@ class Newspaper:
         now = Counter(w.stats)
         delta = {k: now[k] - self._stats.get(k, 0) for k in ("bus stops", "bus stops late", "bus rides",
                                                               "late for work")}
-        self._stats = now
         if delta["bus stops"]:
             on_time = 100 * (1 - delta["bus stops late"] / delta["bus stops"])
             rides = f"{delta['bus rides']:,}".replace(",", " ")
@@ -353,8 +361,9 @@ class Newspaper:
         if w.showing:
             add("What's on", "At the cinema: " + ", ".join(f.short_title for f in w.showing))
 
+        self._stats = Counter(w.stats)
         order = ["Politics", "Town talk", "Faith", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
-                 "Homes and rent", "Gardens", "Pets", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
+                 "Homes and rent", "Health", "Gardens", "Pets", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
                  "Visitors", "Weather", "What's on"]
         for title in order:
             items = sec.get(title)

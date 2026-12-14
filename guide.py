@@ -274,6 +274,26 @@ def guide(w):
                    "into the fridge. Outdoor plants are cleared away when winter comes.", []),
     ]))
 
+    # ---- Health ----
+    from health import ILLNESS, CONDITIONS, DOCTOR_FEE, MEMBERSHIP, VISIT, TRAINER, CLASSES
+    clinic = town.by_kind["clinic"][0]
+    gym = town.by_kind["gym"][0]
+    days = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    classes = ", ".join(f"{days[d]} {h:02d}:00 {c}" for d, (h, c) in sorted(CLASSES.items()))
+    members = sum(1 for l in w.lives if getattr(l, "gym", None) is not None)
+    out.append(("Health and fitness", [
+        ("Colds and flu", "Colds go round all year and flu in autumn and winter; people catch them from those "
+                          "they spend time with indoors, less easily when they are fit. Flu means a week at "
+                          "home; a cold usually doesn't. Sick days are paid at 80% by the town.", []),
+        (clinic.name, f"Doctors see people with flu or injuries, and those with a long-term condition every "
+                      f"4 weeks ({kr(DOCTOR_FEE)} a visit, weekdays).", []),
+        ("Injuries", "Hard sport now and then means a sprain or a strain, and a couple of weeks without sport.", []),
+        ("Fitness", "Exercise (the gym, sport, hiking, walking the dog) makes people fitter; fit people have "
+                    "more energy and get ill less. Without exercise fitness slowly fades.", []),
+        (gym.name, f"Open every day 06:00-22:00. {members} members ({kr(MEMBERSHIP)} every 4 weeks), or "
+                   f"{kr(VISIT)} a visit; a personal trainer {kr(TRAINER)}. Classes: {classes}.", []),
+    ]))
+
     # ---- Pets ----
     from pets import FOOD, GOLDFISH, BOWL, VET
     pets = w.pets.pets

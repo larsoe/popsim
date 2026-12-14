@@ -67,6 +67,7 @@ from religion import Religion
 from food import Food
 from garden import Garden
 from pets import Pets
+from health import Health
 import routine as routine_mod
 
 # News that goes into the diary of a business it mentions (chit-chat and
@@ -180,6 +181,8 @@ class World:
         self.garden = Garden(self)
         self.pets = Pets(self)
         routine_mod.PETS[0] = self.pets
+        self.health = Health(self)
+        routine_mod.HEALTH[0] = self.health
         self.religion = Religion(self)
         self.politics = Politics(self)
         self._new_day()
@@ -231,6 +234,10 @@ class World:
     def add_life(self, life):
         if hasattr(self, "garden") and not life.plants and life.green == 0.0:
             self.garden.setup(life)
+        if hasattr(self, "health") and life.person.fitness < 0:
+            self.health.setup(life)
+        if hasattr(self, "pets") and life.pet_love == 0.0:
+            self.pets._love(life)
         self.lives.append(life)
         self.by_id[life.person.id] = life
         self.everyone[life.person.id] = life
@@ -299,6 +306,7 @@ class World:
         self._follow_plans()
         self.food.tick()
         self.garden.tick()
+        self.health.tick()
         self.visitors.tick()
         self._game_nights()
         self._meetings()
@@ -343,6 +351,7 @@ class World:
         self.food.daily(date)
         self.garden.daily(date)
         self.pets.daily(date)
+        self.health.daily(date)
         for l in self.lives:                      # wages for jobs they have left
             if l.owed:
                 self.economy.pay_wages(l, only_left=True)
@@ -1314,6 +1323,7 @@ class World:
         if b.kind == "hobby" and b.data.get("team"):
             act = cat.works[b.data["activity"]]
             p.experience(act, rng)
+            self.health.exercised(l, "High")
             if b.data["team"] == "training":
                 self.baseball.trained_once(l)
                 self.diary(l, f"Baseball training with the {self.baseball.TEAM} "
@@ -1329,7 +1339,14 @@ class World:
         if b.kind == "vet":
             self.pets.at_vet(l, b.place)
             return
+        if b.kind == "gym":
+            self.health.at_gym(l, b.place, b.label)
+            return
+        if b.kind == "doctor":
+            self.health.at_doctor(l, b.place)
+            return
         if b.kind == "dogwalk":
+            self.health.exercised(l, "Low")
             p.change_mood(0.02)
             p.energy = min(1.0, p.energy + 0.02)
             l.last_social = max(l.last_social, self.tick - TICKS_PER_DAY)
@@ -1338,6 +1355,7 @@ class World:
             act = cat.works[b.data["activity"]]
             if act.title == "Gardening" and b.place is l.home:
                 self.garden.tended(l)
+            self.health.exercised(l, act.extra.get("intensity"))
             new = not p.knows(act)
             o = p.experience(act, rng)
             where = "at home" if b.place is l.home else f"at {b.place.name}"
@@ -1735,4 +1753,5 @@ class World:
                 "event": "social", "bank": "shopping", "boat": "travel",
                 "team_bus": "travel", "vote": "social", "service": "social",
                 "restaurant": "social", "dinner": "social", "garden": "shopping",
-                "petshop": "shopping", "vet": "shopping", "dogwalk": "outdoor"}.get(k, "home")
+                "petshop": "shopping", "vet": "shopping", "dogwalk": "outdoor", "gym": "outdoor",
+                "doctor": "shopping"}.get(k, "home")

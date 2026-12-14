@@ -218,7 +218,7 @@ class Baseball:
     def blocks(self, life, date):
         """Fixed blocks for a player today: [(priority, kind, start, end, label, data)]."""
         out = []
-        if not self.plays(life):
+        if not self.plays(life) or not self.world.health.can_exercise(life.person):
             return out
         game = self.today_game(date.total_days)
         if game is not None:

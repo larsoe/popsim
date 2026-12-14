@@ -1119,6 +1119,9 @@ class Viewer:
         else:
             food = f"Hunger: {hw}"
         y = self._text(food, x, y, self.f_small, (190, 80, 60) if hunger > 0.75 else DIM)
+        hl = w.health.describe(l)
+        for ln in wrap(hl, self.f_small, PANEL_W - 30):
+            y = self._text(ln, x, y, self.f_small, (190, 80, 60) if "has " in hl or "(" in hl else DIM)
         pets = w.pets.describe(l)
         if pets:
             for ln in wrap(pets, self.f_small, PANEL_W - 30):

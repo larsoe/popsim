@@ -201,6 +201,7 @@ class Life:
     owed: dict = field(default_factory=dict)        # place id -> [kr, job title, Place]: wages to be paid
     pet_love: float = 0.0     # how much they like animals (pets.py)
     pet_food: float = 0.0     # days of pet food at home
+    gym: int = None           # day the gym membership is next due (None: not a member)
     plants: dict = field(default_factory=dict)      # kind -> [health 0..1] (garden.py)
     green: float = 0.0        # how much they love plants
     watered: int = 0          # day they last watered their plants
@@ -403,6 +404,7 @@ def world_pets(life):
 
 
 PETS = [None]
+HEALTH = [None]
 
 
 class Planner:
@@ -416,6 +418,15 @@ class Planner:
         Priority: work > plans > clubs > events."""
         rng, wd = self.rng, date.weekday_index
         cands = []
+        if world is not None:
+            # The doctor: flu, an injury, or a check-up
+            why = world.health.needs_doctor(life, date)
+            clinic = self.town.by_kind["clinic"][0]
+            if why and wd < 5:
+                s = rng.choice((9, 10, 11, 13, 14)) * H
+                cands.append((0.8, Block(s, s + 4, "doctor", clinic, f"At {clinic.name} ({why})")))
+            if world.health.staying_home(life, date):
+                return [b for _, b in cands]      # ill: home all day (apart from the doctor)
         job = life.job if life.role == "worker" else None
         if world is not None and world.boat.booked_today(life, date):
             quay = world.boat.quay
@@ -442,6 +453,8 @@ class Planner:
                 data = dict(a.data, appt=a)
                 cands.append((1, Block(a.start, a.end, kind, a.place, a.label_for(life), data=data)))
             for club in social.club_meetings(life, date, world.weather):
+                if club.kind == "hobby" and not world.health.can_exercise(life.person):
+                    continue
                 data = {"club": club, "price": club.price}
                 act = club.activity_for(date)
                 if act is not None:
@@ -698,6 +711,8 @@ class Planner:
 
     def _raw_options(self, life, date, t, avail, used):
         p, town, rng = life.person, self.town, self.rng
+        if HEALTH[0] is not None and HEALTH[0].staying_home(life, date):
+            return []
         opts = []
         home = life.home
         hour = t / H
@@ -717,6 +732,14 @@ class Planner:
         dur = rng.randint(6, 9)
         if "cafe" not in used and hour < 20 and fits(cafe, dur):
             opts.append((0.4 + 1.2 * p.extraversion, "cafe", cafe, dur, {}, f"Coffee at {cafe.name}"))
+
+        # The gym
+        gymp = town.by_kind["gym"][0] if town.by_kind.get("gym") else None
+        hl = HEALTH[0]
+        if gymp is not None and hl is not None and "gym" not in used and fits(gymp, 7):
+            g = hl.gym_option(life, date, hour)
+            if g is not None:
+                opts.append((g[0], "gym", gymp, 7, {}, g[1]))
 
         # The pet shop (pet food running low; goldfish for animal lovers) and the vet (an ill pet)
         pets = world_pets(life)
@@ -806,6 +829,8 @@ class Planner:
 
     def _hobby(self, life, date, t, avail):
         p, town, rng = life.person, self.town, self.rng
+        if HEALTH[0] is not None and not HEALTH[0].can_exercise(p):
+            return None
         att = ATT_FACTOR[p.attitude["activity"]] + 0.1
         dl = daylight(date)
         cands = []

@@ -119,6 +119,7 @@ def load(path="population.db"):
     import routine
     people.CLOCK["now"] = world.now
     routine.PETS[0] = getattr(world, "pets", None)
+    routine.HEALTH[0] = getattr(world, "health", None)
     if not hasattr(world, "favourites"):                # (saved before favourites)
         world.favourites = set()
     world._special_days(world.now.start_of_day())      # (holidays and extra buses this week)
