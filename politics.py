@@ -104,6 +104,7 @@ class Politics:
         self.funded_jobs = {}          # programme -> [Job]
         self.ledger = {}               # today's money: item -> kr (+ in, - out)
         self.week = {}                 # this week's money
+        self.start_day = world.now.total_days
         self.last_week = {}
         self._setup()
 
@@ -239,21 +240,17 @@ class Politics:
         for l in w.lives:
             j = l.job
             if l.role == "worker" and j is not None and wd_yesterday in j.days:
-                t = rate * WAGE.get(j.title, 1000)
-                l.person.spend(t, f"Income tax ({100 * rate:.0f}%)", "Town Hall", kind="tax")
-                tax += t
-        self._book("income tax", tax)
+                l.person.tax_owed += rate * WAGE.get(j.title, 1000)
+        # (business tax builds up too; both are collected every 4 weeks)
         btax = 0.0
         brate = self.business_tax_rate()
         for b in w.economy.businesses.values():
             if b.public or not b.open or not b.history:
                 continue
             sales = b.history[-1].get("sales", 0)
-            t = brate * max(0.0, sales)
-            b.cash -= t
-            b.book("tax", t)
-            btax += t
-        self._book("business tax", btax)
+            b.tax_owed = getattr(b, "tax_owed", 0.0) + brate * max(0.0, sales)
+        if date.day == 1 and date.total_days > self.start_day:
+            self._tax_day(date)
         self._book("running the town", -(PARTIES[self.party]["running"] if self.party else BASE_COSTS))
         # Programmes that cost money every day
         for prog, jobs in self.funded_jobs.items():
@@ -286,6 +283,42 @@ class Politics:
         for ev in w.social.events:
             if ev.day >= today and ev.full_price:
                 ev.price = self.ticket_price(ev.full_price)
+
+    def _tax_day(self, date):
+        """The 1st of each season: the last 4 weeks' taxes are collected."""
+        w = self.world
+        e = w.economy
+        label = {"Spring": "Winter", "Summer": "Spring", "Fall": "Summer", "Winter": "Fall"}[date.season]
+        tax = loans = 0.0
+        for l in sorted(w.everyone.values(), key=lambda l: l.person.id):
+            p = l.person
+            if p.tax_owed <= 0.5 or getattr(l, "gone", False):
+                p.tax_owed = 0.0
+                continue
+            debt = e.person_debt(p)
+            e.tax_bill(p, p.tax_owed, f"Income tax for {label}")
+            loans += max(0.0, e.person_debt(p) - debt)
+            tax += p.tax_owed
+            p.tax_owed = 0.0
+        self._book("income tax", tax)
+        btax = 0.0
+        for b in w.economy.businesses.values():
+            t = getattr(b, "tax_owed", 0.0)
+            if t <= 0.5:
+                continue
+            if b.cash < t:
+                e.borrow(b, (t - b.cash) * 1.5 + 2000)
+            b.cash -= t
+            b.book("tax", t, f"Business tax for {label}")
+            b.tax_owed = 0.0
+            btax += t
+        self._book("business tax", btax)
+        w.log("politics", f"Tax day: the town collected {kr(tax)} in income tax and {kr(btax)} in "
+              f"business tax for {label}" + (f" ({kr(loans)} of it borrowed from the bank)" if loans > 1 else ""), [])
+
+    def next_tax_day(self):
+        w = self.world
+        return DAYS_PER_SEASON - w.now.day + 1
 
     def _shop_rent(self, b):
         from business import RETAIL, PRODUCERS

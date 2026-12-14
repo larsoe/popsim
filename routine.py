@@ -193,6 +193,7 @@ class Life:
     favourite: dict = field(default_factory=dict)   # place kind -> Place
     food: int = 0             # their share of the household's fridge (portions)
     packed: int = 0           # a packed lunch or dinner they are carrying
+    owed: dict = field(default_factory=dict)        # place id -> [kr, job title, Place]: wages to be paid
     plants: dict = field(default_factory=dict)      # kind -> [health 0..1] (garden.py)
     green: float = 0.0        # how much they love plants
     watered: int = 0          # day they last watered their plants

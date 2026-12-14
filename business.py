@@ -141,6 +141,7 @@ class Business:
     history: list = field(default_factory=list)      # finished days
     diary: deque = field(default_factory=lambda: deque(maxlen=600))   # (GameTime, text, ids)
     ledger: deque = field(default_factory=lambda: deque(maxlen=500))  # (GameTime, kr +/-, what, who)
+    tax_owed: float = 0.0     # business tax since the last tax day (paid every 4 weeks)
 
     @property
     def name(self):
@@ -251,25 +252,21 @@ class Economy:
         return True
 
     def wage(self, life, place, amount):
-        """Pay for a shift. Public employers are paid by the town."""
+        """A worked shift: the wage is owed now and paid on Friday (payday),
+        or when they leave the job. Public employers are paid by the town."""
         b = self.of(place)
         p = life.person
         title = life.job.title if life.job else "work"
+        owed = life.owed.setdefault(place.id, [0.0, title, place])
+        owed[0] += amount
+        owed[1] = title
+        if b is not None:
+            b.today["wages"] = b.today.get("wages", 0.0) + amount     # (a cost on the day it's earned)
+            if not b.public:
+                self.note(b, f"{p.name} finished a shift ({kr(amount)}, paid on Friday)", [p.id])
         if b is None or b.public:
-            p.receive(amount, f"Wages ({title})", place.name)
-            if b is not None:
-                b.book("wages", amount, f"Wages: {p.name}", p.name)
             return amount
-        if b.cash < amount:
-            self.borrow(b, amount * 5)
-        paid = max(0.0, min(amount, b.cash)) if b.cash < amount else amount
-        b.cash -= paid
-        p.receive(paid, f"Wages ({title})", place.name)
-        b.book("wages", paid, f"Wages: {p.name}", p.name)
-        self.note(b, f"{p.name} finished a shift ({kr(paid)})", [p.id])
-        if paid < amount:
-            p.change_mood(-0.05)
-            self.note(b, f"Couldn't pay {p.first_name} in full ({kr(paid)} of {kr(amount)})", [p.id])
+        paid = amount
         if b.kind in PRODUCERS:
             # what the shift produced is sold outside town
             per_shift, materials, _ = PRODUCERS[b.kind]
@@ -589,6 +586,58 @@ class Economy:
 
     def person_loans(self, p):
         return [l for l in self.loans if l.who == "person" and l.id == p.id]
+
+    def pay_wages(self, life, only_left=False):
+        """Pay what someone is owed (payday; or the jobs they have left)."""
+        p = life.person
+        for pid in list(life.owed):
+            amount, title, place = life.owed[pid]
+            if only_left and life.job is not None and life.job.place.id == pid:
+                continue
+            del life.owed[pid]
+            if amount <= 0:
+                continue
+            b = self.of(place)
+            what = f"Wages for the week ({title})" if not only_left else f"Final wages ({title})"
+            if b is None or b.public:
+                p.receive(amount, what, place.name, kind="income")
+                if b is not None:
+                    b.ledger.append((self.world.now, -round(amount, 2), f"Wages: {p.name}", p.name))
+                continue
+            if b.cash < amount:
+                self.borrow(b, (amount - b.cash) * 2 + 2000)
+            paid = amount if b.cash >= amount else max(0.0, b.cash)
+            b.cash -= paid
+            p.receive(paid, what, place.name, kind="income")
+            b.ledger.append((self.world.now, -round(paid, 2), f"Wages: {p.name}", p.name))
+            if paid < amount:
+                p.change_mood(-0.08)
+                life.owed[pid] = [amount - paid, title, place]
+                self.note(b, f"Couldn't pay {p.first_name} in full ({kr(paid)} of {kr(amount)})", [p.id])
+
+    def payday(self):
+        """Friday: everyone is paid for the week."""
+        for l in list(self.world.lives):
+            if l.owed:
+                self.pay_wages(l)
+        self.world.log("money", "Payday: wages for the week have been paid", [])
+
+    def tax_bill(self, p, amount, what):
+        """Collect a tax bill: from the pocket, then savings, then a loan from the bank.
+        Returns what was paid."""
+        if p.money < amount:
+            p.save(-min(p.savings, amount - p.money))
+        short = amount - max(0.0, p.money)
+        if short > 0:
+            bank = self.bank
+            total = short * (1 + PERSON_LOAN_RATE * LOAN_DAYS / DAYS_PER_YEAR)
+            self.loans.append(Loan("person", p.id, p.name, short, total, total / LOAN_DAYS,
+                                   self.world.now.total_days))
+            bank.cash -= short
+            p.receive(short, "Loan from the bank (for the tax bill)", bank.name, kind="loan")
+            bank.book("lent", short, f"Tax loan to {p.name}", p.name)
+        p.spend(amount, what, "Town Hall", kind="tax")
+        return amount
 
     def borrow(self, b, amount):
         """A business that is short of money asks for credit (no visit needed)."""

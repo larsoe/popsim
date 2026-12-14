@@ -229,6 +229,11 @@ class LifeEvents:
 
     def leave(self, l):
         w = self.world
+        w.economy.pay_wages(l)                    # (paid what they're owed, and the tax settled)
+        if l.person.tax_owed > 0.5:
+            w.economy.tax_bill(l.person, l.person.tax_owed, "Income tax (moving away)")
+            w.politics._book("income tax", l.person.tax_owed)
+            l.person.tax_owed = 0.0
         if l.course is not None and l.course.sponsor is not None:
             l.course.sponsor.kept_for = None
         if l.job is not None and l.job.title == "mayor":

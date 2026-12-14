@@ -125,6 +125,7 @@ class Person:
     devotion: float = 0.0                              # 0 casual .. 1 devout
     faith_pull: float = 0.0                            # a friend's faith rubbing off
     hunger: float = 0.3                                # 0 just eaten .. 1 starving (food.py)
+    tax_owed: float = 0.0                              # income tax since the last tax day
     ledger: deque = field(default_factory=lambda: deque(maxlen=LEDGER_SIZE))
     # ^ every payment: (GameTime, kr (+ in, - out), what, where, kind) - kind "transfer" for savings
     skill: dict = field(default_factory=dict)          # work id -> 0..10 (games, activities)

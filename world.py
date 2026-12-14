@@ -290,6 +290,8 @@ class World:
         self.boat.tick()                          # (the boat leaves before people move on)
         self.baseball.tick()
         self.politics.tick()
+        if self.now.weekday_index == 4 and self.now.tick_of_day == 16 * 6:
+            self.economy.payday()                 # Friday 16:00
         self._follow_plans()
         self.food.tick()
         self.garden.tick()
@@ -336,6 +338,9 @@ class World:
             l.talks_today = 0
         self.food.daily(date)
         self.garden.daily(date)
+        for l in self.lives:                      # wages for jobs they have left
+            if l.owed:
+                self.economy.pay_wages(l, only_left=True)
         if date.day == 1 or not self.social.events:
             self.social.plan_season(date)
             self._special_days(date)
