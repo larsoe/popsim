@@ -29,10 +29,14 @@ import math
 import os
 import random
 from dataclasses import dataclass, field
-from collections import Counter
+from collections import Counter, deque
 
 from gametime import GameTime, DAYS_PER_YEAR, TICKS_PER_DAY, age_in_years
 from catalog import DATA_DIR, KINDS, CATEGORY_TOPICS, CATEGORY_OF
+
+# The time stamp for money records (set by the World every step)
+CLOCK = {"now": None}
+LEDGER_SIZE = 400
 
 _next_id = itertools.count(1)
 
@@ -120,6 +124,8 @@ class Person:
     faith: str = None                                  # religion.FAITHS, or None
     devotion: float = 0.0                              # 0 casual .. 1 devout
     faith_pull: float = 0.0                            # a friend's faith rubbing off
+    ledger: deque = field(default_factory=lambda: deque(maxlen=LEDGER_SIZE))
+    # ^ every payment: (GameTime, kr (+ in, - out), what, where, kind) - kind "transfer" for savings
     skill: dict = field(default_factory=dict)          # work id -> 0..10 (games, activities)
     practice_count: dict = field(default_factory=dict) # work id -> times done
     exposure: Counter = field(default_factory=Counter) # topic -> number of experiences
@@ -263,6 +269,27 @@ class Person:
 
     MOOD_SETTLE = 0.3       # share of the way back to mood_base each day
     FRIEND_BUDGET = (3, 8)  # close friendships someone can keep up (introvert .. extravert)
+
+    # ---- money (every payment is recorded: see the Money page of the diary) ----
+
+    def _record(self, amount, what, where, kind):
+        if amount:
+            self.ledger.append((CLOCK["now"], round(amount, 2), what, where, kind))
+
+    def spend(self, amount, what, where=None, kind=None):
+        """Pay `amount` kr for `what` (at `where`: a place name or None)."""
+        self.money -= amount
+        self._record(-amount, what, where, kind or "expense")
+
+    def receive(self, amount, what, where=None, kind=None):
+        self.money += amount
+        self._record(amount, what, where, kind or "income")
+
+    def save(self, amount, what="Put into savings"):
+        """Move money between the pocket and savings (negative: take out)."""
+        self.money -= amount
+        self.savings += amount
+        self._record(-amount, what if amount > 0 else "Took out of savings", None, "transfer")
 
     def new_day(self):
         """Call once per game day."""

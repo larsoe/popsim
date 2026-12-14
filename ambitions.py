@@ -115,8 +115,7 @@ class Ambitions:
             a = self.wants(l, "save")
             if a is not None and l.person.money > 3000:
                 move = 0.05 * (l.person.money - 3000)
-                l.person.money -= move
-                l.person.savings += move
+                l.person.save(move, "Put aside for a goal")
             # Picking a (new) ambition
             want = 1 if len(l.ambitions) == 0 else 2
             if len(l.ambitions) < want:

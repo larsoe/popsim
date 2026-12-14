@@ -43,6 +43,7 @@ from dataclasses import dataclass, field
 
 from gametime import GameTime, TICKS_PER_DAY
 from catalog import load_catalog
+import people as people_mod
 from people import PersonFactory
 from conversation import Conversation, name_of
 from town import (Town, BUS_SPEED, BUS_DWELL, BUS_LAYOVER, WALK_PX_PER_TICK, DEPOT_STOP,
@@ -268,6 +269,7 @@ class World:
 
     def step(self):
         self.now = self.now.next_tick()
+        people_mod.CLOCK["now"] = self.now
         for l in self.lives:
             l.prev_pos = l.pos
             l.trail = [(0.0, l.pos)]           # where they were during this tick (for drawing)
@@ -313,7 +315,11 @@ class World:
             p.new_day()
             p.change_mood(self.weather.mood_effect() + self.rng.gauss(0, 0.05))   # ups and downs
             # Money: income for those without a wage, and the cost of living
-            p.money += DAILY_INCOME.get(l.role, 0) - COST_OF_LIVING
+            income = DAILY_INCOME.get(l.role, 0)
+            if income:
+                p.receive(income, {"student": "Student grant", "retired": "Pension",
+                                   "unemployed": "Unemployment benefit"}.get(l.role, "Income"))
+            p.spend(COST_OF_LIVING, "Bills (power, phone, insurance)", kind="bills")
             # Loneliness: no good company for three days drags the mood down
             if self.tick - l.last_social > 3 * TICKS_PER_DAY:
                 p.change_mood(-0.04 * (0.5 + p.extraversion))
@@ -1229,9 +1235,9 @@ class World:
             return
         price = b.data.get("price", 0)
         if price and b.kind not in ("shop",):
-            if self.economy.sale(b.place, price, p):
-                p.money -= price
-                ev = b.data.get("event")
+            ev = b.data.get("event")
+            if self.economy.sale(b.place, price, p, what=f"Ticket: {ev.name}" if ev else b.label):
+                p.spend(price, f"Ticket: {ev.name}" if ev is not None else b.label, b.place.name)
                 full = getattr(ev, "full_price", price) if ev is not None else price
                 if full > price:
                     self.politics.subsidise(full - price)
@@ -1305,7 +1311,7 @@ class World:
             if self.economy.sale(b.place, PRICE["groceries"], p):
                 for m in l.household:
                     m.grocery_due = rng.randint(3, 4)
-                p.money -= PRICE["groceries"]
+                p.spend(PRICE["groceries"], "Groceries", b.place.name, kind="food")
                 self.stats["grocery trips"] += 1
             else:
                 for m in l.household:
@@ -1371,7 +1377,7 @@ class World:
             if w is not None and guess > 0.3 and p.money > price + 1000 and rng.random() < 0.5:
                 p.owned.add(w.id)
                 p.got[w.id] = (self.now.total_days, f"at the {ev.name}")
-                p.money -= price
+                p.spend(price, f"{name_of(w)} at the {ev.name}", ev.place.name)
                 if w.id not in p.wishlist:
                     p.wishlist.append(w.id)
                 self.log("shop", f"{p.first_name} picked up {name_of(w)} at the {ev.name}", [p.id])
@@ -1460,7 +1466,7 @@ class World:
                     and self.economy.sale(b.place, PRICE["activity"], p):
                 if w.id not in p.wishlist:
                     p.wishlist.append(w.id)
-                p.money -= PRICE["activity"]
+                p.spend(PRICE["activity"], f"Gear for {w.title.lower()}", b.place.name)
                 p.owned.add(w.id)
                 p.got[w.id] = (self.now.total_days, f"at {b.place.name}")
                 self.log("shop", f"{p.name} got gear for {w.title.lower()} at {b.place.name}", [p.id])
@@ -1477,7 +1483,7 @@ class World:
                      f"was sold out", [p.id], places=[b.place])
             bought = None
         if bought:
-            p.money -= PRICE[kind]
+            p.spend(PRICE[kind], name_of(bought), b.place.name)
             p.owned.add(bought.id)
             p.got[bought.id] = (self.now.total_days, f"at {b.place.name}")
             self.stats["purchases"] += 1

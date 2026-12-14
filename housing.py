@@ -89,6 +89,8 @@ class Housing:
                 continue
             home = hh[0].home
             rent = self.rent_of(home)
+            lord = self.landlord(home)
+            landlord_name = lord.name if lord is not None else "the town"
             payers = [m for m in hh if m.role != "visitor"]
             share = rent / len(payers)
             if not self._can_pay(payers, rent):
@@ -101,14 +103,14 @@ class Housing:
                 for m in payers:
                     p = m.person
                     paid = min(share, max(0.0, p.money + p.savings))
-                    self._take(p, paid)
+                    self._take(p, paid, f"Rent for {home.name}", landlord_name)
                     short += share - paid
                 for m in payers:
                     if short <= 0:
                         break
                     p = m.person
                     extra = min(short, max(0.0, p.money + p.savings))
-                    self._take(p, extra)
+                    self._take(p, extra, f"Rent for {home.name} (a flatmate's share)", landlord_name)
                     short -= extra
                 self.arrears.pop(id(hh), None)
                 self._paid(home, rent, [m.person.id for m in payers])
@@ -125,12 +127,10 @@ class Housing:
                     self._move_down(hh)
         self._move_around()
 
-    def _take(self, p, amount):
+    def _take(self, p, amount, what="Payment", where=None):
         if p.money < amount:
-            move = min(p.savings, amount - p.money)
-            p.savings -= move
-            p.money += move
-        p.money -= amount
+            p.save(-min(p.savings, amount - p.money))
+        p.spend(amount, what, where)
 
     def _paid(self, home, rent, ids):
         e = self.world.economy
@@ -144,7 +144,7 @@ class Housing:
         if b is None:
             return
         b.cash += rent * (1 - UPKEEP)
-        b.book("sales town", rent)
+        b.book("sales town", rent, f"Rent: {home.name}")
         b.book("stock", rent * UPKEEP)                # upkeep and repairs
         b.book("customers", 1)
 

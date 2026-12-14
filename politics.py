@@ -215,7 +215,7 @@ class Politics:
             return 0.0
         give = short + 50
         for m in payers:
-            m.person.money += give / len(payers)
+            m.person.receive(give / len(payers), "Rent support from the town", "Town Hall")
         self._book("rent support", -give)
         self.world.log("money", " and ".join(m.person.first_name for m in payers)
                        + f" got rent support from the town ({give:,.0f} kr)".replace(",", " "),
@@ -240,7 +240,7 @@ class Politics:
             j = l.job
             if l.role == "worker" and j is not None and wd_yesterday in j.days:
                 t = rate * WAGE.get(j.title, 1000)
-                l.person.money -= t
+                l.person.spend(t, f"Income tax ({100 * rate:.0f}%)", "Town Hall", kind="tax")
                 tax += t
         self._book("income tax", tax)
         btax = 0.0
@@ -251,6 +251,7 @@ class Politics:
             sales = b.history[-1].get("sales", 0)
             t = brate * max(0.0, sales)
             b.cash -= t
+            b.book("tax", t)
             btax += t
         self._book("business tax", btax)
         self._book("running the town", -(PARTIES[self.party]["running"] if self.party else BASE_COSTS))
@@ -269,6 +270,7 @@ class Politics:
                 if b.open and not b.public and b.kind != "bank":
                     r = 0.25 * self._shop_rent(b)
                     b.cash += r
+                    b.book("rent relief", r)
                     relief += r
             self._book(PROGRAMMES["business_relief"], -relief)
         # Out of money: cut the dearest programme

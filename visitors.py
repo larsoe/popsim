@@ -74,8 +74,8 @@ class Visitors:
         for l in self.guests():
             v = l.visit
             if v.leave_day > date.total_days:
-                e.sale(v.place, v.price, l.person)
-                l.person.money -= v.price
+                e.sale(v.place, v.price, l.person, what=f"A night: {l.person.name}")
+                l.person.spend(v.price, "A night's stay", v.place.name)
         wd = date.weekday_index
         boost = 3.0 if self.big_days(date) else 1.0
         for place, cap, kinds in (
@@ -138,8 +138,8 @@ class Visitors:
         w = self.world
         w.add_life(life)
         v = life.visit
-        w.economy.sale(v.place, v.price, life.person)        # the first night
-        life.person.money -= v.price
+        w.economy.sale(v.place, v.price, life.person, what=f"A night: {life.person.name}")
+        life.person.spend(v.price, "A night's stay", v.place.name)
         w.planner.plan_day(life, w.now.start_of_day(), w)
         what = "on business" if v.kind == "business" else "camping" if v.kind == "camper" else "on holiday"
         nights = life.visit.leave_day - w.now.total_days

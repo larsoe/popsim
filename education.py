@@ -237,10 +237,9 @@ class Education:
         if p.money + p.savings < cost + 2000:
             return
         if p.money < cost:
-            move = min(p.savings, cost - p.money)
-            p.savings -= move
-            p.money += move
-        p.money -= cost
+            p.save(-min(p.savings, cost - p.money))
+        place = next((x.name for x in w.town.places if x.kind == COURSES[q]["where"]), None)
+        p.spend(cost, f"Course: {COURSES[q]['name']}", place)
         self.enrol(l, q, paid_by=None)
 
     def enrol(self, l, q, paid_by=None):

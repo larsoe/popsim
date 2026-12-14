@@ -129,7 +129,7 @@ class Religion:
         p.change_mood(0.02 + 0.04 * p.devotion)
         give = 20 + 80 * p.devotion if p.money > 2000 else 0
         if give:
-            p.money -= give
+            p.spend(give, f"The collection at the {f} service", place.name)
             self.funds[f] += give
         p.devotion = min(1.0, p.devotion + 0.004)
         self.attended[p.id] = self.attended.get(p.id, 0) + 1
@@ -298,7 +298,7 @@ class Religion:
         give = short + 20
         self.funds[f] -= give
         for m in payers:
-            m.person.money += give / len(payers)
+            m.person.receive(give / len(payers), f"Help with the rent from the {f}")
         w.log("faith", f"The {f} helped " + " and ".join(m.person.first_name for m in payers)
               + f" with the rent ({give:,.0f} kr)".replace(",", " "), [m.person.id for m in payers])
         return give

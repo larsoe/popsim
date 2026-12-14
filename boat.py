@@ -145,7 +145,8 @@ class Boat:
         for l in group:
             p = l.person
             who = p if self._can_go(l, price, w.now) else payer
-            w.housing._take(who, price)
+            w.housing._take(who, price, "Ticket for the weekend boat" + (f" ({p.first_name})" if who is not p else ""),
+                            self.quay.name)
             e.sale(self.quay, price, p, stock=False)
             trip.paid[p.id] = price
         trip.groups.append([l.person.id for l in group])

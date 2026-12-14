@@ -318,12 +318,50 @@ class DiaryView:
         self.f_small, self.f, self.f_mid = fonts
         self.place = None            # set by the viewer when a place is selected
         self.links = []              # clickable names (filled while drawing)
+        self.tab = "diary"           # or "money"
+        self.tabs = []               # (Rect, tab)
+        self.offset = 0              # scrolling the money list
+
+    def _tabs(self, screen):
+        self.tabs = []
+        x = 560
+        mouse = pygame.mouse.get_pos()
+        for tab, label in (("diary", "Diary"), ("money", "Money")):
+            r = pygame.Rect(x, 12, 70, 22)
+            on = self.tab == tab
+            pygame.draw.rect(screen, (70, 110, 190) if on else
+                             ((225, 232, 248) if r.collidepoint(mouse) else (240, 240, 245)), r, border_radius=4)
+            pygame.draw.rect(screen, (150, 150, 170), r, 1, border_radius=4)
+            t = self.f.render(label, True, (255, 255, 255) if on else TEXT)
+            screen.blit(t, t.get_rect(center=r.center))
+            self.tabs.append((r, tab))
+            x += 76
+
+    def hit(self, pos):
+        for r, tab in self.tabs:
+            if r.collidepoint(pos):
+                self.tab, self.offset = tab, 0
+                return True
+        return False
+
+    def scroll(self, rows):
+        self.offset = max(0, self.offset + rows)
 
     def draw(self, screen, selected):
         w = self.world
         screen.fill(BG, (0, 0, MAP_W, MAP_H))
         if self.place is not None:
-            self._place(screen, self.place)
+            b = w.economy.of(self.place)
+            if self.tab == "money" and b is not None:
+                self._business_money(screen, b)
+            else:
+                self._place(screen, self.place)
+            if b is not None:
+                self._tabs(screen)
+            return
+        if selected is not None and self.tab == "money":
+            self._person_money(screen, selected)
+            self._tabs(screen)
             return
         if selected is None:
             screen.blit(self.f_mid.render("Select a person or a business (on the map, in the network or "
@@ -347,6 +385,103 @@ class DiaryView:
             screen.blit(self.f.render("; ".join(extra), True, DIM), (20, 56))
         self._entries(screen, selected.diary, 84)
         screen.blit(self.f_small.render("M = back to the map", True, DIM), (MAP_W - 130, 14))
+        self._tabs(screen)
+
+    # ---- the money pages ----
+
+    CATEGORIES = [("Rent", ("Rent",)), ("Food", ("Groceries", "Lunch", "Dinner", "Breakfast", "A meal",
+                                                  "Coffee", "Canteen", "Snack", "food")),
+                  ("Bills", ("Bills",)), ("Tax", ("Income tax",)), ("Events", ("Ticket",)),
+                  ("Courses", ("Course",)), ("Stays and travel", ("night", "boat")),
+                  ("Faith", ("collection",)), ("Loans", ("Loan",)), ("Plants and garden", ("Plant", "garden",
+                                                                                              "Flowers", "Seeds"))]
+
+    def category(self, what, kind):
+        if kind == "transfer":
+            return "Savings"
+        for name, keys in self.CATEGORIES:
+            if any(k in what for k in keys):
+                return name
+        return "Shopping and other" if kind in ("expense", "food") else "Income"
+
+    def _person_money(self, screen, l):
+        w = self.world
+        p = l.person
+        screen.blit(self.f_mid.render(f"{p.name}'s money", True, TEXT), (20, 12))
+        debt = w.economy.person_debt(p)
+        info = (f"{p.money:,.0f} kr in the pocket · {p.savings:,.0f} kr saved"
+                + (f" · owes the bank {debt:,.0f} kr" if debt else "")).replace(",", " ")
+        screen.blit(self.f.render(info, True, DIM), (20, 38))
+        entries = [e for e in p.ledger if e[0] is not None]
+        self._money(screen, entries, lambda e: (e[1], e[2], e[3], e[4]))
+
+    def _business_money(self, screen, b):
+        w = self.world
+        screen.blit(self.f_mid.render(f"{b.name}: money in and out", True, TEXT), (20, 12))
+        info = f"cash {b.cash:,.0f} kr · owes the bank {w.economy.debt(b):,.0f} kr".replace(",", " ")
+        screen.blit(self.f.render(info, True, DIM), (20, 38))
+        entries = [e for e in b.ledger if e[0] is not None]
+        self._money(screen, entries, lambda e: (e[1], e[2], e[3], "income" if e[1] > 0 else "expense"),
+                    business=True)
+
+    def _money(self, screen, entries, unpack, business=False):
+        """This week's totals by category, then every payment, newest first."""
+        w = self.world
+        today = w.now.total_days
+        monday = today - w.now.weekday_index
+        week = [e for e in entries if e[0].total_days >= monday]
+        cats = {}
+        for e in week:
+            amount, what, where, kind = unpack(e)
+            c = ("Sales" if amount > 0 else "Costs") if business else self.category(what, kind)
+            if business and amount < 0:
+                c = what.split(":")[0]
+            elif business and amount > 0 and what.startswith("Rent:"):
+                c = "Rent"
+            cats[c] = cats.get(c, 0.0) + amount
+        inc = sum(v for k, v in cats.items() if v > 0 and k != "Savings")
+        out = -sum(v for k, v in cats.items() if v < 0 and k != "Savings")
+        y = 62
+        line = (f"This week (since Monday): in {inc:,.0f} kr, out {out:,.0f} kr, "
+                f"{'+' if inc >= out else '-'}{abs(inc - out):,.0f} kr").replace(",", " ")
+        screen.blit(self.f.render(line, True, (40, 120, 60) if inc >= out else (180, 60, 50)), (20, y))
+        y += 22
+        x = 20
+        for c, v in sorted(cats.items(), key=lambda kv: kv[1]):
+            txt = f"{c} {v:+,.0f}".replace(",", " ")
+            col = (150, 150, 155) if c == "Savings" else (40, 120, 60) if v > 0 else (180, 60, 50)
+            tw = self.f_small.size(txt)[0]
+            if x + tw > MAP_W - 20:
+                x, y = 20, y + 16
+            screen.blit(self.f_small.render(txt, True, col), (x, y))
+            x += tw + 18
+        y += 26
+        pygame.draw.line(screen, (200, 200, 200), (20, y - 4), (MAP_W - 20, y - 4))
+        for name, x0 in (("When", 20), ("Amount", 150), ("What", 260), ("Where / who", 700)):
+            screen.blit(self.f_small.render(name, True, (60, 60, 140)), (x0, y))
+        y += 18
+        lh = self.f_small.get_linesize() + 1
+        rows = list(reversed(entries))
+        per_page = (MAP_H - y - 24) // lh
+        self.offset = max(0, min(self.offset, len(rows) - per_page))
+        for e in rows[self.offset:self.offset + per_page]:
+            t = e[0]
+            amount, what, where, kind = unpack(e)
+            ago = today - t.total_days
+            when = ("today" if ago == 0 else "yesterday" if ago == 1 else
+                    f"{WEEKDAY_SHORT[t.weekday_index]} {t.season[:3]} {t.day}") + f" {t.clock}"
+            col = (150, 150, 155) if kind == "transfer" else (40, 120, 60) if amount > 0 else (180, 60, 50)
+            screen.blit(self.f_small.render(when, True, DIM), (20, y))
+            screen.blit(self.f_small.render(f"{amount:+,.0f} kr".replace(",", " "), True, col), (150, y))
+            screen.blit(self.f_small.render(what[:70], True, TEXT), (260, y))
+            screen.blit(self.f_small.render((where or "")[:40], True, DIM), (700, y))
+            y += lh
+        if not rows:
+            screen.blit(self.f.render("No payments yet.", True, DIM), (20, y))
+        elif len(rows) > per_page:
+            t = self.f_small.render(f"{self.offset + 1}-{min(len(rows), self.offset + per_page)} of {len(rows)} "
+                                    f"payments · scroll with the mouse wheel", True, DIM)
+            screen.blit(t, t.get_rect(bottomright=(MAP_W - 20, MAP_H - 4)))
 
     def _place(self, screen, place):
         w = self.world
@@ -517,6 +652,7 @@ def _is_last(line, part, tgt):
     return not rest or rest[0] is not tgt
 
 
+WEEKDAY_SHORT = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 FAVS = set()          # person ids marked as favourites (set by the viewer each frame)
 GOLD = (230, 170, 30)
 

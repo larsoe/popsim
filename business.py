@@ -83,6 +83,16 @@ NEW_NAMES = {
     "office": ["Station Business Centre", "Nordic Consulting"],
 }
 
+# Which books are money in (+1) or out (-1), for the business's money page
+LEDGER_SIGN = {"sales town": 1, "sales outside": 1, "sales business": 1, "repayments": 1,
+               "wages": -1, "stock": -1, "rent": -1, "interest": -1, "repaid": -1, "lent": -1,
+               "tax": -1, "rent relief": 1, "loan": 1, "investment": 1}
+LEDGER_LABEL = {"sales town": "Sale", "sales outside": "Trade from outside town",
+                "sales business": "Sold to a business", "repayments": "Loan repayment", "wages": "Wages",
+                "stock": "Stock and supplies", "rent": "Rent and running costs", "interest": "Interest",
+                "repaid": "Loan repaid", "lent": "Loan paid out", "tax": "Business tax",
+                "rent relief": "Rent relief from the town", "loan": "Loan from the bank",
+                "investment": "Investment"}
 SAVINGS_RATE = 0.02           # a year
 PERSON_LOAN_RATE = 0.09
 BUSINESS_LOAN_RATE = 0.07
@@ -128,13 +138,18 @@ class Business:
     today: dict = field(default_factory=dict)        # this day's books
     history: list = field(default_factory=list)      # finished days
     diary: deque = field(default_factory=lambda: deque(maxlen=600))   # (GameTime, text, ids)
+    ledger: deque = field(default_factory=lambda: deque(maxlen=500))  # (GameTime, kr +/-, what, who)
 
     @property
     def name(self):
         return self.place.name
 
-    def book(self, key, amount):
+    def book(self, key, amount, note=None, who=None):
         self.today[key] = self.today.get(key, 0.0) + amount
+        sign = LEDGER_SIGN.get(key)
+        if sign and amount:
+            from people import CLOCK
+            self.ledger.append((CLOCK["now"], round(sign * amount, 2), note or LEDGER_LABEL[key], who))
 
     def profit(self, days):
         h = self.history[-days:]
@@ -227,7 +242,7 @@ class Economy:
             return False
         b.stock -= need
         b.cash += price
-        b.book("sales town", price)
+        b.book("sales town", price, what or "Sale", customer.name if customer is not None else None)
         b.book("customers", 1)
         if customer is not None:
             b.today.setdefault("who", []).append(customer.id)
@@ -237,17 +252,18 @@ class Economy:
         """Pay for a shift. Public employers are paid by the town."""
         b = self.of(place)
         p = life.person
+        title = life.job.title if life.job else "work"
         if b is None or b.public:
-            p.money += amount
+            p.receive(amount, f"Wages ({title})", place.name)
             if b is not None:
-                b.book("wages", amount)
+                b.book("wages", amount, f"Wages: {p.name}", p.name)
             return amount
         if b.cash < amount:
             self.borrow(b, amount * 5)
         paid = max(0.0, min(amount, b.cash)) if b.cash < amount else amount
         b.cash -= paid
-        p.money += paid
-        b.book("wages", paid)
+        p.receive(paid, f"Wages ({title})", place.name)
+        b.book("wages", paid, f"Wages: {p.name}", p.name)
         self.note(b, f"{p.name} finished a shift ({kr(paid)})", [p.id])
         if paid < amount:
             p.change_mood(-0.05)
@@ -620,8 +636,8 @@ class Economy:
         loan = Loan("person", p.id, p.name, amount, total, total / LOAN_DAYS, w.now.total_days)
         self.loans.append(loan)
         bank.cash -= amount
-        p.money += amount
-        bank.book("lent", amount)
+        p.receive(amount, "Loan from the bank", bank.name, kind="loan")
+        bank.book("lent", amount, f"Loan to {p.name}", p.name)
         return True, f"{kr(amount)}, paid back over {LOAN_DAYS} days"
 
     def _bank_day(self, date):
@@ -641,12 +657,10 @@ class Economy:
             buffer = 3000 + 12000 * (1 - p.thrift)
             if p.money > buffer * 1.5:
                 move = (p.money - buffer) * (0.3 + 0.5 * p.thrift)
-                p.money -= move
-                p.savings += move
+                p.save(move)
             elif p.money < buffer * 0.3 and p.savings > 0:
                 move = min(p.savings, buffer * 0.6 - p.money)
-                p.savings -= move
-                p.money += move
+                p.save(-move)
             # Short of money and no savings left: time to visit the bank
             l.needs_bank = l.role != "visitor" and p.money < 500 and p.savings < 100 and not any(
                 ln.missed_total >= 4 for ln in self.person_loans(p))
@@ -665,9 +679,8 @@ class Economy:
                 p = life.person
                 if p.money + p.savings >= pay:
                     if p.money < pay:
-                        p.savings -= pay - p.money
-                        p.money = pay
-                    p.money -= pay
+                        p.save(-(pay - p.money))
+                    p.spend(pay, "Loan repayment", bank.name, kind="loan")
                     loan.balance -= pay
                     loan.missed = 0
                     got += pay

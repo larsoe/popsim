@@ -1277,6 +1277,8 @@ class Viewer:
         if self.mode == "guide":
             self.views["guide"].hit(pos)
             return
+        if self.mode == "diary" and self.views["diary"].hit(pos):
+            return
         if self.mode == "people":
             life = self.views["people"].hit(pos)
             if life is not None:
@@ -1394,7 +1396,7 @@ def main():
                         viewer.action(keys[ev.key])
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                 viewer.click(ev.pos)
-            elif ev.type == pygame.MOUSEWHEEL and viewer.mode in ("people", "guide"):
+            elif ev.type == pygame.MOUSEWHEEL and viewer.mode in ("people", "guide", "diary"):
                 viewer.views[viewer.mode].scroll(-ev.y * 3)
         alpha = viewer.update(dt)
         viewer.draw(alpha)
