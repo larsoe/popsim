@@ -339,6 +339,31 @@ def guide(w):
                         f"at the Community Centre and holds an exhibition each season if it has enough members.", []),
     ]))
 
+    # ---- Who owns what ----
+    from ownership import SHARE, SALE_DAYS
+    from market import INVEST_DEPOSIT
+    ow = w.ownership
+    owners = [(b.name, f"owned by {ow.owner_of(b)}", [b.owner] if b.owner is not None else [])
+              for b in w.economy.businesses.values() if not b.public and b.open]
+    lets = []
+    for o in w.market.owned:
+        if o.landlord and o.owners[0] in w.everyone:
+            lets.append((f"A house in {o.place.name}", f"let by {w.everyone[o.owners[0]].person.name} for "
+                                                         f"{kr(o.rent)} a week", list(o.owners)))
+    out.append(("Who owns what", [
+        ("Business owners", f"The small businesses (cafés, bars, restaurants, shops, the vet, the gym...) belong "
+                            f"to people in town, who usually work there. Big ones belong to outside companies; "
+                            f"public places to the town. Every Friday an owner takes {int(SHARE * 100)}% of a good "
+                            f"week's profit and puts in money of their own after a bad one.", []),
+        ("Selling a business", f"Owners who retire may hand over to a long-serving employee. Otherwise they "
+                               f"sell, as do owners who move away or are struggling: it is advertised in the "
+                               f"paper and sold {SALE_DAYS} days later to someone in town or a company.", []),
+        ("Landlords", f"Well-off people buy houses to let out ({int(INVEST_DEPOSIT * 100)}% deposit). They set "
+                      f"their own rent, collect it every week, pay the mortgage and repairs. Landlords who "
+                      f"leave repairs or put the rent up are gossiped about, and their tenants move out sooner.",
+         []),
+    ] + owners + lets))
+
     # ---- Pets ----
     from pets import FOOD, GOLDFISH, BOWL, VET
     pets = w.pets.pets

@@ -91,6 +91,10 @@ class Housing:
             rent = self.rent_of(home)
             lord = self.landlord(home)
             landlord_name = lord.name if lord is not None else "the town"
+            let = w.market.rental_of(hh)
+            if let is not None:                           # (a private landlord)
+                rent = let.rent
+                landlord_name = " and ".join(w.everyone[i].person.name for i in let.owners if i in w.everyone)
             payers = [m for m in hh if m.role != "visitor"]
             share = rent / len(payers)
             if not self._can_pay(payers, rent):
@@ -113,7 +117,10 @@ class Housing:
                     self._take(p, extra, f"Rent for {home.name} (a flatmate's share)", landlord_name)
                     short -= extra
                 self.arrears.pop(id(hh), None)
-                self._paid(home, rent, [m.person.id for m in payers])
+                if let is not None:
+                    w.market.rent_paid(let, rent)
+                else:
+                    self._paid(home, rent, [m.person.id for m in payers])
             else:
                 weeks = self.arrears.get(id(hh), 0) + 1
                 self.arrears[id(hh)] = weeks

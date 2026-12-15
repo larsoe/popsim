@@ -463,13 +463,27 @@ class Politics:
         if life.role == "visitor" or life.person.age(date) < 18:
             return None
         p = life.person
+        if not hasattr(e, "intend"):
+            e.intend = {}
+        if p.id in e.intend:                      # (decided once: re-planning the day doesn't change it)
+            return e.intend[p.id]
         chance = 0.65 + 0.3 * p.politics + 0.12 * (p.party is not None) + 0.1 * p.mood
         if w.weather is not None and w.weather.outdoor_factor() < 0.4:
             chance -= 0.12
         if w.rng.random() >= chance:
+            e.intend[p.id] = None
             return None
-        start = w.rng.randrange(VOTING[0], VOTING[1] - 3)
-        return start, start + 2
+        # before or after work, if they work today
+        free = [(VOTING[0], VOTING[1] - 3)]
+        j = life.job
+        if j is not None and date.weekday_index in j.days:
+            free = [(a, b) for a, b in ((VOTING[0], j.start - 5), (j.end + 2, VOTING[1] - 3)) if b > a]
+        if not free:
+            free = [(VOTING[0], VOTING[1] - 3)]
+        a, b = w.rng.choice(free)
+        start = w.rng.randrange(a, b)
+        e.intend[p.id] = (start, start + 2)
+        return e.intend[p.id]
 
     def cast(self, l):
         """At the Town Hall: a vote."""

@@ -113,7 +113,11 @@ class Newspaper:
                 add("Goals reached", text.replace(" reached a goal:", ""), ids)
                 stories.append((3.5, H("goal"), text.replace(" reached a goal:", ""), ids))
             elif kind == "business":
-                if "closed down" in text:
+                if text.startswith("FOR SALE:") or text.startswith("SOLD:") or "handed" in text:
+                    add("Business", text, ids)
+                    if text.startswith("SOLD:"):
+                        stories.append((5, f"{text[6:].split(' has been sold')[0]} changes hands", text, ids))
+                elif "closed down" in text:
                     add("Business", text, ids)
                     stories.append((10, f"{text.split(' has closed down')[0]} closes its doors", text, ids))
                 elif "used to be" in text:
@@ -196,7 +200,7 @@ class Newspaper:
                 if "bought a house" in text:
                     add("Homes for sale", "SOLD: " + text, ids)
                     stories.append((4, H("sold"), text, ids))
-                elif "paid off" in text:
+                elif "paid off" in text or "won't fix" in text or "raised the rent" in text:
                     add("Homes and rent", text, ids)
             elif kind == "health":
                 if "joined" not in text:

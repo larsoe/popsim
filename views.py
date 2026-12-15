@@ -1094,6 +1094,8 @@ class PeopleView:
         self.show_left = True
         self.fav_only = False
         self.fav_button = None
+        self.own_only = False
+        self.own_button = None
 
     def people(self):
         w = self.world
@@ -1105,6 +1107,8 @@ class PeopleView:
             if gone and not self.show_left:
                 continue
             if self.fav_only and l.person.id not in w.favourites:
+                continue
+            if self.own_only and (gone or not w.ownership.owns_anything(l)):
                 continue
             out.append(l)
         out.sort(key=lambda l: (l.person.last_name, l.person.first_name, l.person.id))
@@ -1135,6 +1139,15 @@ class PeopleView:
         draw_star(screen, self.fav_button.left + 12, self.fav_button.centery, 6)
         screen.blit(self.f.render(label, True, (255, 255, 255) if on else TEXT),
                     (self.fav_button.left + 22, self.fav_button.top + 3))
+        # Owners only (businesses, lets, own homes)
+        label = "Owners"
+        ow = self.f.size(label)[0] + 20
+        self.own_button = pygame.Rect(self.fav_button.left - 10 - ow, 36, ow, 22)
+        on = self.own_only
+        pygame.draw.rect(screen, (70, 110, 190) if on else (240, 240, 245), self.own_button, border_radius=4)
+        pygame.draw.rect(screen, (150, 150, 170), self.own_button, 1, border_radius=4)
+        screen.blit(self.f.render(label, True, (255, 255, 255) if on else TEXT),
+                    (self.own_button.left + 10, self.own_button.top + 3))
         if self.fav_only and not everyone:
             screen.blit(self.f.render("No favourites yet: select someone and click the star next to their "
                                       "name (or press F).", True, DIM), (20, 100))
@@ -1190,6 +1203,8 @@ class PeopleView:
             else:
                 faith, faith_col = ("" if gone else "-"), DIM
             note = "moved away" if gone else ("away with the team" if hasattr(l.away, "game") else "away on the boat") if l.away is not None else ""
+            if not note and not gone:
+                note = w.ownership.summary(l)
             if p.id in w.favourites:
                 draw_star(screen, 25, y + self.ROW / 2 - 2, 5)
             cells = [(f"{p.last_name}, {p.first_name}", 36, grey if gone else LINK),
@@ -1200,6 +1215,9 @@ class PeopleView:
                      (faith, 740, faith_col),
                      (note, 900, grey if gone else (60, 60, 140))]
             for text, x, c in cells:
+                room = MAP_W - 18 - x
+                while text and self.f.size(text)[0] > room:     # (too long: shorten)
+                    text = text[:-2] + "…"
                 screen.blit(self.f.render(text, True, c), (x, y))
             y += self.ROW
         if len(everyone) > per_page:
@@ -1208,6 +1226,10 @@ class PeopleView:
             screen.blit(t, t.get_rect(bottomright=(MAP_W - 20, MAP_H - 4)))
 
     def hit(self, pos):
+        if self.own_button is not None and self.own_button.collidepoint(pos):
+            self.own_only = not self.own_only
+            self.offset = 0
+            return None
         if self.fav_button is not None and self.fav_button.collidepoint(pos):
             self.fav_only = not self.fav_only
             self.offset = 0

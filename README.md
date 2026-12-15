@@ -454,6 +454,13 @@ vacant, comings and goings, homes and rent, courses and degrees, the weekend boa
 (punctuality, rides, too few drivers), birthdays, the hotel, last week's weather and what's
 on this week. Names are links. Every issue is kept: use the numbers at the top, or left/right.
 
+## The friendship network
+
+With nobody selected: the whole town (thicker lines = closer ties). Select someone: they sit in
+the middle, their direct ties in an inner ring and people two links away in an outer ring, with
+colleagues (grey) and neighbours (dashed) too. Click anyone to centre on them, empty space for
+the whole town.
+
 ## The people page
 
 P (or the People button) lists everyone, by surname, with age, job, home and mood: hotel
@@ -593,6 +600,20 @@ Teachers are paid per class, and students pay a fee for the season. With no teac
 students there is no class. Photographers take pictures on outings, at classes and (with a
 camera from Snapshot Photo) at events. Their best photos show in their panel, and the best of
 the week is in the paper. The Photo Club meets on Thursdays and holds a seasonal exhibition.
+
+## Who owns what
+
+The small businesses belong to people in town, who usually work there as manager; the big ones
+(the factory, offices, bank, hotel, ferry and harbour) belong to outside companies, and public
+places to the town. Owners take 40% of a good week's profit on Fridays and put in their own
+money after a bad one. Retiring owners may hand the business to a long-serving employee;
+otherwise owners who retire, move away or struggle sell it (advertised in the paper, sold a week
+later to someone in town or a company).
+
+Well-off residents buy houses to let out (20% deposit). Landlords set their own rent, collect it
+weekly, pay the mortgage and repairs. Repairs left undone and rent rises upset tenants, feed
+gossip and make tenants move out sooner. The panel shows what someone owns or who they rent
+from; the People page has an Owners filter.
 
 ## Tuning knobs
 

@@ -259,7 +259,7 @@ class Education:
         training = {id(j.place) for j in w.vacancies if j.kept_for is not None}
         for j in list(w.vacancies):
             q = needs(j)
-            if q is None or j.kept_for is not None or id(j.place) in training:
+            if q is None or q not in COURSES or j.kept_for is not None or id(j.place) in training:
                 continue                      # (one trainee at a time per workplace)
             if today - self.since.get(id(j), today) < SPONSOR_AFTER or rng.random() > 0.1:
                 continue

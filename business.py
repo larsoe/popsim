@@ -92,13 +92,14 @@ NEW_NAMES = {
 # Which books are money in (+1) or out (-1), for the business's money page
 LEDGER_SIGN = {"sales town": 1, "sales outside": 1, "sales business": 1, "repayments": 1,
                "wages": -1, "stock": -1, "rent": -1, "interest": -1, "repaid": -1, "lent": -1,
-               "tax": -1, "rent relief": 1, "loan": 1, "investment": 1}
+               "tax": -1, "rent relief": 1, "loan": 1, "investment": 1, "owner": -1, "owner in": 1}
 LEDGER_LABEL = {"sales town": "Sale", "sales outside": "Trade from outside town",
                 "sales business": "Sold to a business", "repayments": "Loan repayment", "wages": "Wages",
                 "stock": "Stock and supplies", "rent": "Rent and running costs", "interest": "Interest",
                 "repaid": "Loan repaid", "lent": "Loan paid out", "tax": "Business tax",
                 "rent relief": "Rent relief from the town", "loan": "Loan from the bank",
-                "investment": "Investment"}
+                "investment": "Investment", "owner": "Profit share to the owner",
+                "owner in": "Money from the owner"}
 SAVINGS_RATE = 0.02           # a year
 PERSON_LOAN_RATE = 0.09
 BUSINESS_LOAN_RATE = 0.07
@@ -568,6 +569,7 @@ class Economy:
         if not loan:
             b.cash += start - own                 # an investor from outside town
         b.cash += own
+        b.company = None if owner is not None else "an investor from outside town"
         w.vacancies.extend(jobs)
         if b.kind in RETAIL:
             cogs = RETAIL[b.kind][0]

@@ -542,7 +542,7 @@ class Social:
                 if ev.outdoor and ev.kind != "national":
                     d *= weather.outdoor_factor()
                 desire[l] = d
-            likely = {l for l, d in desire.items() if d > 0.25}
+            likely = [l for l, d in desire.items() if d > 0.25]      # (a list: rel() below adds entries in this order)
             final = []
             for l, d in desire.items():
                 friends = sum(1 for o in likely if o is not l and l.person.rel(o.person).warmth > 0.3)

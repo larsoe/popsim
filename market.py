@@ -28,6 +28,7 @@ from gametime import TICKS_PER_DAY, DAYS_PER_SEASON, DAYS_PER_YEAR
 H = TICKS_PER_DAY // 24
 PRICE_WEEKS = 120             # a house costs about 120 weeks' rent
 DEPOSIT = 0.15
+INVEST_DEPOSIT = 0.2          # buying to let: a bigger deposit
 RATE = 0.05                   # a year
 PAYMENT_WEEKS = 3.2           # every 4 weeks a mortgage costs about 3.2 weeks' rent
 VIEWING = (11 * H, 12 * H)
@@ -43,6 +44,12 @@ class Owned:
     missed: int = 0
     bought: int = 0           # day
     price: float = 0.0
+    landlord: bool = False    # let out by its owner (not lived in by them)
+    rent: float = 0.0         # a week (landlord's own price)
+    tenants: list = field(default_factory=list)   # person ids of the household renting it
+    condition: float = 1.0    # 0..1: repairs done (1) or left (low)
+    greed: float = 1.0        # the landlord's rent compared with the companies'
+    repair_due: int = None    # day a repair was asked for (not done yet)
 
 
 @dataclass(eq=False)
@@ -55,6 +62,7 @@ class Listing:
     sale: int = None          # day (the Sunday)
     why: str = ""
     viewers: set = field(default_factory=set)
+    investors: set = field(default_factory=set)   # viewers who would let it out
     bids: dict = field(default_factory=dict)   # person id -> kr
     in_paper: bool = False
     rounds: int = 0
@@ -100,15 +108,35 @@ class Market:
     def owner_of(self, life):
         """The Owned record for the home this person lives in and owns (or None)."""
         for o in self.owned:
-            if o.place is life.home and any(m.person.id in o.owners for m in life.household or [life]):
+            if not o.landlord and o.place is life.home and any(m.person.id in o.owners
+                                                               for m in life.household or [life]):
                 return o
         return None
+
+    def rental_of(self, hh):
+        """The private let this household rents (or None)."""
+        ids = {m.person.id for m in hh}
+        home = hh[0].home
+        for o in self.owned:
+            if o.landlord and o.place is home and ids & set(o.tenants):
+                return o
+        return None
+
+    def lets_of(self, p):
+        """Houses this person lets out."""
+        return [o for o in self.owned if o.landlord and p.id in o.owners]
+
+    def landlords(self):
+        return {pid for o in self.owned if o.landlord for pid in o.owners}
 
     def owns(self, life):
         return self.owner_of(life) is not None
 
     def owned_in(self, place):
-        return [o for o in self.owned if o.place is place]
+        return [o for o in self.owned if o.place is place and not o.landlord]
+
+    def lets_in(self, place):
+        return [o for o in self.owned if o.place is place and o.landlord]
 
     def listing_of(self, place):
         return [x for x in self.listings if x.place is place]
@@ -160,6 +188,8 @@ class Market:
                 hh_of[m.person.id] = hh
         for o in list(self.owned):
             living = [pid for pid in o.owners if pid in w.by_id and w.by_id[pid].home is o.place]
+            if o.landlord:
+                living = [pid for pid in o.owners if pid in w.by_id]     # (pay from wherever they live)
             if not living and not any(x.owned is o for x in self.listings):
                 gone = all(pid not in w.by_id for pid in o.owners)
                 self.list(o.place, o, "the owners moved away" if gone else "the owners moved out")
@@ -204,7 +234,7 @@ class Market:
             # Owners who want something bigger
             for o in list(self.owned):
                 living = [w.by_id[pid] for pid in o.owners if pid in w.by_id]
-                if not living or any(x.owned is o for x in self.listings):
+                if o.landlord or not living or any(x.owned is o for x in self.listings):
                     continue
                 keen = any(w.ambitions.wants(m, "nicer_home") for m in living)
                 money = sum(m.person.money + m.person.savings for m in living)
@@ -260,6 +290,9 @@ class Market:
             seen.add(key)
             if self.interested(l, x):
                 x.viewers.add(l.person.id)
+            elif self.investing(l, x):
+                x.viewers.add(l.person.id)
+                x.investors.add(l.person.id)
 
     def viewing_today(self, life, date):
         for x in self.listings:
@@ -272,7 +305,7 @@ class Market:
         w, rng = self.world, self.world.rng
         for x in self.listings:
             if x.place is place and x.viewing == w.now.total_days and l.person.id in x.viewers:
-                top = self.can_buy(l, x)
+                top = self.can_invest(l, x) if l.person.id in x.investors else self.can_buy(l, x)
                 if top and rng.random() < 0.75:
                     bid = round(min(top, x.price * rng.uniform(0.94, 1.12)), -3)
                     x.bids[l.person.id] = bid
@@ -300,22 +333,39 @@ class Market:
     def _complete(self, x, buyer, price):
         w = self.world
         e = w.economy
+        investor = buyer.person.id in x.investors
         hh = [m for m in (buyer.household or [buyer]) if m.role != "visitor"]
+        if investor:
+            hh = [buyer]                          # (one person buys to let)
         money = sum(m.person.money + m.person.savings for m in hh)
-        spare = money - 3000
-        if spare < price * DEPOSIT:
+        spare = money - (10000 if investor else 3000)
+        need = INVEST_DEPOSIT if investor else DEPOSIT
+        if spare < price * need:
             return False
-        deposit = price if spare >= price else max(price * DEPOSIT, min(spare * 0.6, price))
+        deposit = price if spare >= price else max(price * need, min(spare * 0.6, price))
         loan = price - deposit
-        # The sellers move out first (Coast Homes' empty house: nothing to do)
+        # The sellers move out first (Coast Homes' empty house: nothing to do); tenants
+        # stay if another landlord buys, and have to find somewhere else if not
         place = x.place
         seller_ids = list(x.owned.owners) if x.owned is not None else []
-        sellers_here = [w.by_id[pid] for pid in seller_ids if pid in w.by_id and w.by_id[pid].home is place]
-        if sellers_here:
-            if not self._rehouse(sellers_here):
+        let = x.owned is not None and x.owned.landlord
+        tenants = []
+        if let:
+            tenants = [w.by_id[pid] for pid in x.owned.tenants if pid in w.by_id and w.by_id[pid].home is place]
+            if tenants and not investor:
+                hh_t = tenants[0].household or tenants
+                if not self._rehouse(list(hh_t), why="the house they rented was sold"):
+                    return False
+                tenants = []
+            elif not tenants and w.housing.free(place) <= 0:
                 return False
-        elif w.housing.free(place) <= 0:
-            return False
+        else:
+            sellers_here = [w.by_id[pid] for pid in seller_ids if pid in w.by_id and w.by_id[pid].home is place]
+            if sellers_here:
+                if not self._rehouse(sellers_here):
+                    return False
+            elif w.housing.free(place) <= 0:
+                return False
         # Money: the buyers pay the deposit, the bank lends the rest
         for m in hh:
             share = deposit / len(hh)
@@ -343,17 +393,27 @@ class Market:
             if b is not None:
                 b.cash += price
                 b.book("sales town", price, f"Sold a house in {place.name}", buyer.person.name)
-        # The buyers move in
-        from housing import is_social
-        if buyer.home is not place:
-            w.housing._move_household(hh, place, "bought a house")
-        self.owned.append(Owned(place, [m.person.id for m in hh], mortgage=round(loan),
-                                payment=self.payment(place) if loan > 0 else 0.0,
-                                due=w.now.total_days + DAYS_PER_SEASON, bought=w.now.total_days, price=price))
+        # The buyers move in (or let it out)
+        if investor:
+            o = Owned(place, [buyer.person.id], mortgage=round(loan),
+                      payment=self.payment(place) if loan > 0 else 0.0,
+                      due=w.now.total_days + DAYS_PER_SEASON, bought=w.now.total_days, price=price,
+                      landlord=True, tenants=[m.person.id for m in (tenants[0].household or tenants)] if tenants else [])
+            o.greed = round(max(0.85, min(1.3, w.rng.gauss(1.05, 0.1) + 0.15 * (0.5 - buyer.person.agreeableness))), 2)
+            o.rent = round(w.housing.rent_of(place) * o.greed, -1)
+            self.owned.append(o)
+        else:
+            if buyer.home is not place:
+                w.housing._move_household(hh, place, "bought a house")
+            self.owned.append(Owned(place, [m.person.id for m in hh], mortgage=round(loan),
+                                    payment=self.payment(place) if loan > 0 else 0.0,
+                                    due=w.now.total_days + DAYS_PER_SEASON, bought=w.now.total_days, price=price))
         self.listings.remove(x)
         for m in hh:
             m.person.change_mood(0.25)
         names = " and ".join(m.person.name for m in hh)
+        if investor:
+            names += " (to let out)"
         self.sold.append((w.now.total_days, place.name, price, [m.person.id for m in hh], self.seller_text(x)))
         w.log("homes", f"{names} bought a house in {place.name} for {kr(price)} "
               f"({len(x.bids)} bid{'s' if len(x.bids) != 1 else ''})", [m.person.id for m in hh] + seller_ids,
@@ -361,8 +421,8 @@ class Market:
         w.stats["houses sold"] += 1
         return True
 
-    def _rehouse(self, sellers):
-        """The sellers need somewhere to live: a rented home."""
+    def _rehouse(self, sellers, why="sold their house"):
+        """The sellers (or a landlord's tenants) need somewhere to live: a rented home."""
         w = self.world
         hh = sellers[0].household or sellers
         from housing import is_social
@@ -372,5 +432,120 @@ class Market:
             return False
         money = sum(m.person.money + m.person.savings for m in hh)
         home = max(homes, key=lambda h: (w.housing.rent_of(h) <= money / 20, -abs(w.housing.rent_of(h) - 2500), h.id))
-        w.housing._move_household(list(hh), home, "sold their house")
+        w.housing._move_household(list(hh), home, why)
         return True
+
+    # ---- landlords ----
+
+    def can_invest(self, l, x):
+        """The most a well-off person would pay for a house to let out (0: no)."""
+        p = l.person
+        money = p.money + p.savings - 10000
+        if money < x.price * INVEST_DEPOSIT:
+            return 0
+        return min(x.price * 1.1, money / INVEST_DEPOSIT)
+
+    def investing(self, l, x):
+        w = self.world
+        p = l.person
+        if l.role in ("visitor", "student") or not 30 <= p.age(w.now) < 75 or len(self.lets_of(p)) >= 2:
+            return False
+        if x.owned is not None and p.id in x.owned.owners:
+            return False
+        if not self.can_invest(l, x):
+            return False
+        return w.rng.random() < 0.5
+
+    def landlords_daily(self, date):
+        """Tenants for empty lets, rent rises, repairs, and unhappy tenants moving out."""
+        w, rng = self.world, self.world.rng
+        hs = w.housing
+        today = date.total_days
+        for o in [o for o in self.owned if o.landlord]:
+            lord = [w.by_id[pid] for pid in o.owners if pid in w.by_id]
+            if not lord:
+                continue
+            ll = lord[0]
+            here = [m for m in o.tenants if m in w.by_id and w.by_id[m].home is o.place]
+            if not here:
+                o.tenants = []
+                self._find_tenants(o, ll)
+                continue
+            tenants = [w.by_id[m] for m in here]
+            # Repairs: something breaks now and then
+            if o.repair_due is None and rng.random() < 0.012:
+                o.repair_due = today
+                w.log("homes", f"{tenants[0].person.first_name} asked {ll.person.name} to fix something "
+                      f"in the house they rent in {o.place.name}", [tenants[0].person.id, ll.person.id])
+            if o.repair_due is not None:
+                cost = round(rng.uniform(1500, 9000), -2)
+                fair = ll.person.agreeableness + 0.3 * (1.2 - o.greed)
+                if ll.person.money + ll.person.savings > cost + 2000 and rng.random() < 0.15 + 0.5 * fair:
+                    hs._take(ll.person, cost, f"Repairs at the house in {o.place.name}", o.place.name)
+                    o.condition = min(1.0, o.condition + 0.3)
+                    o.repair_due = None
+                    for t in tenants:
+                        t.person.change_mood(0.05)
+                        t.person.rel(ll.person).warmth = min(1.0, t.person.rel(ll.person).warmth + 0.1)
+                    ll.person.reputation = min(1.0, ll.person.reputation + 0.01)
+                elif today - o.repair_due in (14, 28, 42):
+                    o.condition = max(0.0, o.condition - 0.2)
+                    for t in tenants:
+                        t.person.change_mood(-0.1)
+                        t.person.rel(ll.person).warmth = max(-1.0, t.person.rel(ll.person).warmth - 0.15)
+                    ll.person.reputation = max(0.0, ll.person.reputation - 0.03)
+                    w.log("homes", f"{ll.person.name} won't fix anything for the tenants in {o.place.name} "
+                          f"({len(tenants)} complaining)", [ll.person.id] + here)
+            # A rent rise once a year (the greedy ones, more)
+            if (today - o.bought) % 112 == 111:
+                old = o.rent
+                o.greed = min(1.4, o.greed + rng.uniform(0.0, 0.1) * (1.5 - ll.person.agreeableness))
+                o.rent = round(hs.rent_of(o.place) * o.greed, -1)
+                if o.rent > old:
+                    for t in tenants:
+                        t.person.change_mood(-0.06)
+                    w.log("homes", f"{ll.person.name} raised the rent in {o.place.name} to {kr(o.rent)} a week",
+                          [ll.person.id] + here)
+            # Unhappy tenants move out sooner
+            unhappy = (1 - o.condition) + max(0.0, o.greed - 1.1)
+            if unhappy > 0.3 and date.weekday_index == 6 and rng.random() < 0.15 * unhappy:
+                hh = tenants[0].household or tenants
+                if self._rehouse(list(hh), why=f"fed up with {ll.person.first_name} as a landlord"):
+                    o.tenants = []
+
+    def _find_tenants(self, o, ll):
+        """An empty let: a household renting in the building takes it on, or someone moves in."""
+        w = self.world
+        hs = w.housing
+        taken = {pid for x in self.owned if x.landlord for pid in x.tenants}
+        for hh in (hs.households() if hs.free(o.place) <= 0 else []):   # (full: someone moved in already)
+            if hh and hh[0].home is o.place and not self.owner_of(hh[0]) \
+                    and not {m.person.id for m in hh} & taken:
+                o.tenants = [m.person.id for m in hh if m.role != "visitor"]
+                return
+        if hs.free(o.place) <= 0 or w.now.weekday_index != 6:
+            return
+        best = None
+        for hh in hs.households():
+            if not hh or hh[0].home is o.place or self.owner_of(hh[0]) or self.rental_of(hh):
+                continue
+            income = sum(hs.weekly_income(m) for m in hh)
+            money = sum(m.person.money + m.person.savings for m in hh)
+            if o.rent > income * 0.4 or money < 4 * o.rent:
+                continue
+            if hs.rent_of(hh[0].home) * 1.1 < o.rent and not w.ambitions.wants(hh[0], "nicer_home"):
+                continue
+            if w.rng.random() < 0.2:
+                best = hh
+                break
+        if best is not None:
+            hs._move_household(list(best), o.place, f"renting from {ll.person.name}")
+            o.tenants = [m.person.id for m in best if m.role != "visitor"]
+
+    def rent_paid(self, o, rent):
+        """A tenant's rent goes to the landlord."""
+        w = self.world
+        for pid in o.owners:
+            if pid in w.by_id:
+                w.by_id[pid].person.receive(rent / len(o.owners), f"Rent from the tenants in {o.place.name}",
+                                            o.place.name, kind="income")

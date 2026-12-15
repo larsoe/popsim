@@ -189,7 +189,11 @@ class LifeEvents:
             l.job = None
             w.politics.mayor_left(l)
         l.course = None
+        for b in w.ownership.businesses_of(l.person):     # (owners hand over or sell up)
+            if b.place.id not in w.ownership.for_sale:
+                w.ownership.step_down(b, l, "retiring")
         if l.job:
+            l.job.owner = False
             w.vacancies.append(l.job)
         l.job = None
         l.role = "retired"
@@ -239,7 +243,9 @@ class LifeEvents:
         if l.job is not None and l.job.title == "mayor":
             l.job = None
             w.politics.mayor_left(l)
+        w.ownership.leaving(l)
         if l.job:
+            l.job.owner = False
             w.vacancies.append(l.job)
         w.log("life", f"{l.person.name} moved away from town", [l.person.id])
         w.remove_life(l)

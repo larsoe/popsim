@@ -57,7 +57,7 @@ HOME_COL = (40, 110, 220)
 WORK_COL = (40, 160, 60)
 
 # Buttons in the bar: (label, action). None = a gap between groups.
-VERSION = "2026-12-14 p (pay, taxes, pets, health, homes for sale, gossip, holidays, classes)"
+VERSION = "2026-12-15 q (owners, landlords, network rings)"
 
 BUTTONS = [("Map", "map"), ("Network", "network"), ("Charts", "charts"), ("Businesses", "business"),
            ("Diary", "diary"), ("Paper", "paper"), ("People", "people"), ("Guide", "guide"),
@@ -830,6 +830,11 @@ class Viewer:
                 y = self._text(f"Open today {o:02d}:00-{c % 24:02d}:00 ({now_open})", x, y, self.f_small, DIM)
         b = w.economy.of(p)
         if b is not None and not b.public:
+            y = self._text(f"Owned by {w.ownership.owner_of(b)}", x, y, self.f_small, (40, 100, 60))
+            sale = w.ownership.for_sale.get(p.id)
+            if sale:
+                y = self._text(f"FOR SALE: asking {sale[0]:,.0f} kr".replace(",", " "), x, y, self.f_small,
+                               (180, 60, 50))
             week = b.history[-7:]
             profit = sum(d["profit"] for d in week)
             if not b.open:
@@ -857,8 +862,10 @@ class Viewer:
             hs = w.housing
             lord = hs.landlord(p)
             owner = lord.name if lord else "the town (social housing)"
-            y = self._text(f"Rent {hs.rent_of(p):,} kr a week per household · {hs.free(p)} of "
-                           f"{p.capacity} free · owned by {owner}".replace(",", " "), x, y, self.f_small, DIM)
+            txt = (f"Rent {hs.rent_of(p):,} kr a week per household · {hs.free(p)} of "
+                   f"{p.capacity} free · owned by {owner}").replace(",", " ")
+            for part in wrap(txt, self.f_small, PANEL_W - 30):
+                y = self._text(part, x, y, self.f_small, DIM)
             mk = w.market
             owned = len(mk.owned_in(p))
             if owned or mk.listing_of(p):
@@ -868,8 +875,18 @@ class Viewer:
                     txt = (f"FOR SALE: asking {lx.price:,.0f} kr, viewing in {lx.viewing - w.now.total_days} days, "
                            f"{len(lx.bids)} bids").replace(",", " ")
                     y = self._text(txt, x, y, self.f_small, (180, 60, 50))
-            home = [(l, self._short_doing(l, p)) for l in residents if l.loc is p]
-            away = [(l, self._short_doing(l)) for l in residents if l.loc is not p]
+            for o in mk.lets_in(p):
+                lord = " and ".join(w.everyone[i].person.name for i in o.owners if i in w.everyone)
+                who = ", ".join(w.everyone[i].person.first_name for i in o.tenants if i in w.everyone) or "empty"
+                rent = f"{o.rent:,.0f}".replace(",", " ")
+                txt = f"Let by {lord} to {who} ({rent} kr a week)"
+                if o.repair_due is not None:
+                    txt += " · repairs waiting"
+                for part in wrap(txt, self.f_small, PANEL_W - 30):
+                    y = self._text(part, x, y, self.f_small, (40, 100, 60))
+            tag = w.ownership.home_tag
+            home = [(l, self._short_doing(l, p) + tag(l)) for l in residents if l.loc is p]
+            away = [(l, self._short_doing(l) + tag(l)) for l in residents if l.loc is not p]
             y = self._people_list("At home", home, x, y)
             y = self._people_list("Out", away, x, y)
             return y
@@ -1066,8 +1083,11 @@ class Viewer:
         hh = [m.person.first_name for m in l.household if m is not l]
         y = self._text(f"Lives at {l.home.name}, {l.home.street}" + (f" with {', '.join(hh)}" if hh else " alone"),
                        x, y, self.f_small, DIM)
-        if l.home.kind == "home":
+        if l.home.kind == "home" and l.role != "visitor" and not w.market.owns(l):
             share = w.housing.share(l)
+            let = w.market.rental_of(l.household or [l])
+            if let is not None:
+                share = let.rent / (len([m for m in l.household if m.role != "visitor"]) or 1)
             behind = w.housing.arrears.get(id(l.household), 0)
             y = self._text(f"Rent: {share:,.0f} kr a week (their share)".replace(",", " ")
                            + (f" · {behind} week{'s' if behind > 1 else ''} behind" if behind else ""),
@@ -1147,9 +1167,10 @@ class Viewer:
             cam = " (has a camera)" if "camera" in l.garden_kit else ""
             for ln in wrap(f"Best photo: '{title}' ({q}/10){cam}", self.f_small, PANEL_W - 30):
                 y = self._text(ln, x, y, self.f_small, DIM)
-        own = w.market.describe(l)
-        if own:
-            y = self._text(own, x, y, self.f_small, DIM)
+        for ln in w.ownership.owns_lines(l):
+            for part in wrap(ln, self.f_small, PANEL_W - 30):
+                y = self._text(part, x, y, self.f_small, (40, 100, 60) if ln.startswith("Owns") or
+                               ln.startswith("Lets") else DIM)
         hl = w.health.describe(l)
         for ln in wrap(hl, self.f_small, PANEL_W - 30):
             y = self._text(ln, x, y, self.f_small, (190, 80, 60) if "has " in hl or "(" in hl else DIM)

@@ -72,6 +72,7 @@ from market import Market
 from gossip import Gossip
 from community import Community
 from classes import Classes
+from ownership import Ownership
 import routine as routine_mod
 
 # News that goes into the diary of a business it mentions (chit-chat and
@@ -193,6 +194,7 @@ class World:
         self.gossip = Gossip(self)
         self.community = Community(self)
         self.classes = Classes(self)
+        self.ownership = Ownership(self)
         self._new_day()
 
     # ---- helpers ----
@@ -313,6 +315,7 @@ class World:
         self.politics.tick()
         if self.now.weekday_index == 4 and self.now.tick_of_day == 16 * 6:
             self.economy.payday()                 # Friday 16:00
+            self.ownership.payday()
         self._follow_plans()
         self.food.tick()
         self.garden.tick()
@@ -364,6 +367,8 @@ class World:
         self.pets.daily(date)
         self.health.daily(date)
         self.market.daily(date)
+        self.ownership.daily(date)
+        self.market.landlords_daily(date)
         self.gossip.daily(date)
         if date.day == 1 or not self.classes.courses and date.total_days == self.politics.start_day:
             self.classes.plan_season(date)
