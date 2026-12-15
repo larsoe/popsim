@@ -46,6 +46,9 @@ class NetworkView:
         self.shown = {}          # what is drawn now
         self.edges = []
         self.bucket = None       # which 6-hour block the layout belongs to
+        self.ego_sel = self.ego_bucket = None      # the 2-link view around a selected person
+        self.ego_targets, self.ego_start, self.ego_shown, self.ego_inner = {}, {}, {}, set()
+        self.ego_from = 0
         self.glide_from = 0
         self.updated_at = None
         rng = random.Random(1)
@@ -159,47 +162,166 @@ class NetworkView:
         """Called when the user switches to this view: refresh right away."""
         self.bucket = None
 
+    # ---- the selected person's circle: rings around them ----
+
+    def _ego(self, sel):
+        """Targets for the 2-link view: the selected person in the centre,
+        direct ties in an inner ring, people two ties away in an outer ring,
+        each placed in the slice of the inner person they are reached through."""
+        w = self.world
+        cx, cy = MAP_W / 2, (170 + MAP_H - 30) / 2
+        half = min(MAP_W / 2 - 60, (MAP_H - 200) / 2)
+        r1, r2 = half * 0.42, half * 0.92
+        adj = {}
+        for a, b, kind, warmth in self.edges:
+            s = 3 + warmth if kind == "couple" else (warmth if kind == "friend" else -1 - warmth)
+            adj.setdefault(a, {})[b] = (kind, s)
+            adj.setdefault(b, {})[a] = (kind, s)
+        order = {"couple": 0, "friend": 1, "foe": 2}
+        inner = sorted(adj.get(sel, {}), key=lambda i: (order[adj[sel][i][0]], -adj[sel][i][1], i))
+        kids = {i: [] for i in inner}
+        seen = {sel} | set(inner)
+        for o in sorted({o for i in inner for o in adj.get(i, {})} - seen):
+            via = max((i for i in inner if o in adj.get(i, {})),
+                      key=lambda i: (adj[i][o][0] != "foe", adj[i][o][1], -i))
+            kids[via].append(o)
+        targets = {sel: np.array([cx, cy])}
+        n_in = max(1, len(inner))
+        for k, i in enumerate(inner):              # evenly round the inner ring
+            a = -math.pi / 2 + 2 * math.pi * (k + 0.5) / n_in
+            targets[i] = np.array([cx + r1 * math.cos(a), cy + r1 * math.sin(a)])
+        outer = [o for i in inner for o in sorted(kids[i], key=lambda o: (-adj[i][o][1], o))]
+        n_out = max(1, len(outer))
+        # the outer ring in the same order, so each group sits outside the person it is reached through
+        shift = 0.0
+        if outer:
+            first = inner[0] if kids[inner[0]] else next(i for i in inner if kids[i])
+            shift = (inner.index(first) + 0.5) / n_in * 2 * math.pi - (len(kids[first]) / 2) / n_out * 2 * math.pi
+        for k, o in enumerate(outer):
+            a = -math.pi / 2 + shift + 2 * math.pi * (k + 0.5) / n_out
+            r = r2 - (k % 2) * 30 if n_out > 36 else r2
+            targets[o] = np.array([cx + r * math.cos(a), cy + r * 0.96 * math.sin(a)])
+        return targets, set(inner)
+
+    def _ego_update(self, sel):
+        if self.ego_sel != sel or self.ego_bucket != self.bucket:
+            targets, inner = self._ego(sel)
+            if self.ego_sel is None:          # coming from the town view: start where people are
+                start = {pid: self.shown.get(pid, t).copy() for pid, t in targets.items()}
+            else:
+                start = {pid: self.ego_shown.get(pid, self.shown.get(pid, t)).copy() for pid, t in targets.items()}
+            self.ego_targets, self.ego_start, self.ego_inner = targets, start, inner
+            self.ego_sel, self.ego_bucket = sel, self.bucket
+            self.ego_from = pygame.time.get_ticks()
+        t = min(1.0, (pygame.time.get_ticks() - self.ego_from) / max(1, self.GLIDE_MS))
+        ease = t * t * (3 - 2 * t)
+        self.ego_shown = {pid: self.ego_start[pid] + (tg - self.ego_start[pid]) * ease
+                          for pid, tg in self.ego_targets.items()}
+
+    def _side_ties(self, shown):
+        """Colleagues and neighbours among the people shown: (a, b, "work"/"near")."""
+        w = self.world
+        lives = [w.by_id[p] for p in shown if p in w.by_id]
+        out, done = [], set()
+        jobs = {}
+        for l in lives:
+            if l.job is not None:
+                jobs.setdefault(l.job.place.id, []).append(l.person.id)
+        for ids in jobs.values():
+            for i, a in enumerate(ids):
+                for b in ids[i + 1:]:
+                    out.append((a, b, "work"))
+                    done.add(frozenset((a, b)))
+        comm = getattr(w, "community", None)
+        if comm is not None:
+            for l in lives:
+                for o in comm.neighbours(l):
+                    key = frozenset((l.person.id, o.person.id))
+                    if o.person.id in shown and key not in done:
+                        done.add(key)
+                        out.append((l.person.id, o.person.id, "near"))
+        return out
+
     def draw(self, screen, selected):
         w = self.world
         screen.fill(BG, (0, 0, MAP_W, MAP_H))
         self._update()
         edges = self.edges
-        pos = {pid: (float(p[0]), float(p[1])) for pid, p in self.shown.items()}
-        sel = selected.person.id if selected else None
-        for a, b, kind, warmth in edges:
-            if a not in pos or b not in pos:
-                continue
-            col = {"couple": (230, 90, 160), "friend": (90, 170, 90), "foe": (220, 70, 60)}[kind]
-            width = 3 if kind == "couple" else (2 if warmth > 0.7 else 1)
-            if sel is not None and sel not in (a, b):
-                col = tuple(int(c * 0.25 + 245 * 0.75) for c in col)
-            pygame.draw.line(screen, col, pos[a], pos[b], width)
-        near = {sel} | {a if b == sel else b for a, b, _, _ in edges if sel in (a, b)} if sel else set()
+        sel = selected.person.id if selected and selected.person.id in self.layout else None
+        if sel is None:
+            self.ego_sel = None
+            pos = {pid: (float(p[0]), float(p[1])) for pid, p in self.shown.items()}
+        else:
+            self._ego_update(sel)
+            pos = {pid: (float(p[0]), float(p[1])) for pid, p in self.ego_shown.items()}
+            core = {sel} | self.ego_inner
+            for a, b, kind in self._side_ties(set(pos)):
+                if a not in core and b not in core:
+                    continue
+                col = (150, 150, 160) if kind == "work" else (170, 140, 110)
+                if sel not in (a, b):
+                    col = self._fade(col, 0.55)
+                self._line(screen, col, pos[a], pos[b], 2 if sel in (a, b) else 1, dashed=kind == "near")
+        cols = {"couple": (230, 90, 160), "friend": (90, 170, 90), "foe": (220, 70, 60)}
+        # (in the 2-link view: the outer ring's own ties first and faint, then the
+        # links out from the inner ring, and the selected person's own ties on top)
+        for layer in ((0, 1, 2) if sel is not None else ("foe", "ties")):
+            for a, b, kind, warmth in edges:
+                if a not in pos or b not in pos:
+                    continue
+                if sel is not None:
+                    lv = 2 if sel in (a, b) else (1 if a in self.ego_inner or b in self.ego_inner else 0)
+                    if lv != layer:
+                        continue
+                    col = cols[kind] if lv == 2 else self._fade(cols[kind], 0.35 if lv == 1 else 0.7)
+                    wd = self._width(kind, warmth, True) if lv == 2 else (
+                        max(2, self._width(kind, warmth, False) - 1) if lv == 1 else 1)
+                else:
+                    if (kind == "foe") != (layer == "foe"):
+                        continue
+                    col, wd = cols[kind], self._width(kind, warmth, False)
+                    if kind == "foe":                     # (dislikes underneath and lighter)
+                        col, wd = self._fade(col, 0.45), 2
+                pygame.draw.line(screen, col, pos[a], pos[b], wd)
+        near = set(pos) if sel is not None else set()
         for l in w.lives:
             pid = l.person.id
             if pid not in pos:
                 continue
             x, y = pos[pid]
-            r = 6 if pid == sel else 4
+            r = 9 if pid == sel else (6 if sel is not None else 4)
             pygame.draw.circle(screen, ROLE_COLOURS.get(l.role, (100, 100, 100)), (x, y), r)
             if pid == sel:
                 pygame.draw.circle(screen, (220, 30, 30), (x, y), 10, 2)
             if pid in near:
-                t = self.f_small.render(l.person.first_name, True, TEXT)
-                screen.blit(t, (x + 7, y - 6))
+                bold = pid == sel or pid in self.ego_inner
+                t = self.f_small.render(l.person.first_name if pid != sel else l.person.name, True,
+                                        TEXT if bold else DIM)
+                if sel is not None:
+                    screen.fill(BG, (x + r + 2, y - 6, t.get_width() + 2, t.get_height()))
+                screen.blit(t, (x + r + 3, y - 6))
         # Legend
         y = 10
         screen.blit(self.f_mid.render("Friendship network", True, TEXT), (12, y))
         y += 24
-        for label, col in (("friends", (90, 170, 90)), ("couple", (230, 90, 160)),
-                           ("dislike / rivals", (220, 70, 60))):
-            pygame.draw.line(screen, col, (14, y + 7), (34, y + 7), 3)
+        legend = [("friends (thicker = closer)", (90, 170, 90), False), ("couple", (230, 90, 160), False),
+                  ("dislike / rivals", (220, 70, 60), False)]
+        if sel is not None:
+            legend += [("colleagues", (150, 150, 160), False), ("neighbours", (170, 140, 110), True)]
+        for label, col, dash in legend:
+            self._line(screen, col, (14, y + 7), (34, y + 7), 3, dashed=dash)
             screen.blit(self.f_small.render(label, True, TEXT), (40, y))
             y += 16
         for role, col in ROLE_COLOURS.items():
             pygame.draw.circle(screen, col, (24, y + 7), 5)
             screen.blit(self.f_small.render(role, True, TEXT), (40, y))
             y += 16
+        if sel is not None:
+            n2 = len(pos) - 1 - len(self.ego_inner)
+            screen.blit(self.f_small.render(f"{w.by_id[sel].person.name}: {len(self.ego_inner)} direct ties, "
+                                            f"{n2} people two links away. Click someone to centre on them; "
+                                            f"click empty space for the whole town.", True, DIM), (12, y + 4))
+            return
         n_f = sum(1 for e in edges if e[2] == "friend")
         n_c = sum(1 for e in edges if e[2] == "couple")
         n_x = sum(1 for e in edges if e[2] == "foe")
@@ -213,9 +335,37 @@ class NetworkView:
                 f"{self.moved} people with changed ties moved)",
                 True, DIM), (12, y + 20))
 
+    @staticmethod
+    def _width(kind, warmth, close):
+        """Line width by how strong the tie is: 2-6 px around a person, 2-4 for the whole town."""
+        top = 6 if close else 4
+        if kind == "couple":
+            return top
+        if kind == "friend":
+            s = (warmth - 0.45) / 0.55
+        else:
+            s = -warmth / 0.6
+        return int(round(2 + (top - 2) * max(0.0, min(1.0, s))))
+
+    @staticmethod
+    def _fade(col, f):
+        return tuple(int(c * (1 - f) + 250 * f) for c in col)
+
+    @staticmethod
+    def _line(screen, col, a, b, width, dashed=False):
+        if not dashed:
+            pygame.draw.line(screen, col, a, b, width)
+            return
+        d = math.dist(a, b)
+        n = max(1, int(d // 8))
+        for i in range(0, n, 2):
+            p = (a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)
+            q = (a[0] + (b[0] - a[0]) * min(n, i + 1) / n, a[1] + (b[1] - a[1]) * min(n, i + 1) / n)
+            pygame.draw.line(screen, col, p, q, width)
+
     def hit(self, pos):
         best, bd = None, 9
-        for pid, p in self.shown.items():
+        for pid, p in (self.ego_shown if self.ego_sel is not None else self.shown).items():
             d = math.dist(pos, (float(p[0]), float(p[1])))
             if d < bd:
                 best, bd = pid, d
