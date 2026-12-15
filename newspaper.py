@@ -163,6 +163,8 @@ class Newspaper:
                     stories.append((2.5, H("boat"), text, ids))
             elif kind == "holiday":
                 names = [w.everyone[i].person.first_name for i in ids if i in w.everyone]
+                if not names:                     # (they have left town since)
+                    continue
                 who = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
                 holiday.append((f"On holiday, {who}: {text.replace('Holiday: ', '')}", ids))
             elif kind == "visitors":
