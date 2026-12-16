@@ -99,6 +99,20 @@ class Ownership:
     def is_owner(self, p):
         return any(b.owner == p.id for b in self.world.economy.businesses.values())
 
+    def staff(self, place):
+        """(staff, positions) at a place: people with a job there (anyone away included), its
+        open jobs, and an owner who runs it without a job there."""
+        w = self.world
+        filled = sum(1 for l in w.everyone.values() if l.job is not None and l.job.place is place
+                     and not getattr(l, "gone", False))
+        open_jobs = sum(1 for j in w.vacancies if j.place is place)
+        b = w.economy.of(place)
+        if b is not None and b.owner is not None and b.owner in w.everyone:
+            o = w.everyone[b.owner]
+            if not getattr(o, "gone", False) and (o.job is None or o.job.place is not place):
+                filled += 1
+        return filled, filled + open_jobs
+
     def owns_anything(self, l):
         """A business owner, a landlord or a homeowner."""
         m = self.world.market

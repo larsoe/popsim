@@ -10,8 +10,8 @@ The old town around Market Square has winding lanes; the newer districts
 (Central Station, the University, South Park) are laid out in a grid; the
 villages have a few lanes each.
 
-The river can only be crossed on a bridge: Mill Bridge on Mill Road, and a
-footbridge on the Lake Path. Nothing else crosses it.
+The river can only be crossed on a bridge: Mill Bridge on Mill Road, a bridge on
+South Road, and a footbridge on the Lake Path. Nothing else crosses it.
 
 Buildings are placed along the streets (facing one, with a small front yard),
 near where they were planned, without overlapping roads, water, parks or each
@@ -50,6 +50,8 @@ ROADS = [
     ("Lake Road", "main", [(170, 140), (250, 122), (340, 128), (400, 160), (400, 250)]),
     ("North Road", "main", [(400, 250), (470, 272), (560, 300), (640, 330), (690, 380), (710, 430)]),
     ("Coast Road", "main", [(930, 430), (950, 560), (925, 690), (880, 780)]),
+    ("South Road", "main", [(130, 790), (170, 835), (240, 850), (320, 842), (390, 800)]),
+    ("Bay Road", "main", [(640, 800), (720, 815), (800, 805), (880, 780)]),
 
     # Old town: winding lanes around Market Square
     ("Church Lane", "street", [(690, 380), (665, 395), (640, 402), (615, 418), (600, 430)]),
@@ -124,7 +126,8 @@ ROADS = [
 
 # Which roads each bus line drives on
 LINE_ROADS = {
-    1: {"Meadow Road", "Mill Road", "High Street", "Harbour Road"},
+    1: {"Meadow Road", "Mill Road", "High Street", "Harbour Road", "Coast Road", "Bay Road", "Park Road",
+        "South Road"},
     2: {"Forest Road", "Lakeside Avenue", "University Avenue", "Park Avenue"},
     3: {"Lake Road", "North Road", "Harbour Road", "Coast Road"},
 }

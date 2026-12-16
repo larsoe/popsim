@@ -70,7 +70,7 @@ JOB_TYPES = {
 # with a split shift (morning and afternoon rush)
 RUSH_DRIVER = ("rush-hour driver", (6.5, 9.5), (14.5, 18.5))
 # The depot's 36 driver jobs: 12 early (E), 12 late (L), 7 rush-hour (R), 5 night (N)
-DEPOT_SHIFTS = "ELELR" * 6 + "R" + "NNNNN"
+DEPOT_SHIFTS = "ELELR" * 6 + "ELELELEL" + "R" + "NNNNN"     # (the ring line needs more drivers)
 
 
 @dataclass

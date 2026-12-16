@@ -219,6 +219,52 @@ class Line:
     def index(self, stop):
         return self.stops.index(stop)
 
+    # ---- rings (the first stop is also the last; buses keep going round) ----
+
+    @property
+    def ring(self):
+        return len(self.stops) > 2 and self.stops[0] == self.stops[-1]
+
+    def indexes(self, stop):
+        return [i for i, s in enumerate(self.stops) if s == stop]
+
+    def _steps(self, fr, to, d):
+        """Stop-to-stop hops (as (i, j) index pairs) riding from fr to to in direction d."""
+        if not self.ring:
+            i, j = self.index(fr), self.index(to)
+            return [(k, k + d) for k in range(i, j, d)] if (j - i) * d > 0 else None
+        n = len(self.stops) - 1
+        u, v = self.index(fr), self.index(to)       # (0..n-1)
+        hops, k = [], u
+        while k != v:
+            if d > 0:
+                hops.append((k, k + 1))
+                k = (k + 1) % n
+            else:
+                hops.append((k if k > 0 else n, (k if k > 0 else n) - 1))
+                k = (k - 1) % n
+        return hops
+
+    def ride(self, fr, to, d):
+        """Ticks riding from fr to to going way d (None: the bus doesn't go there that way)."""
+        hops = self._steps(fr, to, d)
+        if not hops:
+            return None
+        return sum(self.ride_ticks(i, j) for i, j in hops)
+
+    def direction(self, fr, to):
+        """Which way a bus should go from fr to to (+1/-1): on a ring, the quicker way round."""
+        if not self.ring:
+            return 1 if self.index(to) > self.index(fr) else -1
+        a, b = self.ride(fr, to, 1), self.ride(fr, to, -1)
+        return 1 if a <= b else -1
+
+    def start_index(self, stop, d):
+        """Where a stop is on a trip going way d (a ring's first stop: the start of the trip)."""
+        if self.ring and stop == self.stops[0]:
+            return 0 if d > 0 else len(self.stops) - 1
+        return self.index(stop)
+
     def length(self, i, j):
         """Road length between stop indexes i and j (either direction)."""
         a, b = min(i, j), max(i, j)
@@ -273,8 +319,9 @@ STOPS = {
 }
 
 LINES = [
-    (1, "Line 1", (220, 70, 60),
-     ["Meadowbrook", "Westhill", "Old Mill", "Central Station", "Market Square", "Harbour"]),
+    (1, "Line 1 (ring)", (220, 70, 60),     # a ring: it starts and ends at Meadowbrook
+     ["Meadowbrook", "Westhill", "Old Mill", "Central Station", "Market Square", "Harbour", "Beach",
+      "South Park", "Meadowbrook"]),
     (2, "Line 2", (60, 110, 220),
      ["Forest Edge", "Lakeside", "Central Station", "University", "South Park"]),
     (3, "Line 3", (60, 170, 80),
@@ -303,7 +350,7 @@ PLACES = [
     ("Central Station", "Pageturner Books", "bookshop", -75, 60, 2, "", None),
     ("Central Station", "Station Café", "cafe", 10, 80, 3, "", None),
     ("Central Station", "Fjord Savings Bank", "bank", 0, -90, 3, "", None),
-    ("Central Station", "Bus Depot", "depot", -55, 32, 36, "", (38, 20)),
+    ("Central Station", "Bus Depot", "depot", -55, 32, 44, "", (38, 20)),
     ("Westhill", "Westhill Court", "home", 70, 85, 16, "", (36, 24)),
     ("Market Square", "Fjordby Housing", "housing", 40, -70, 2, "", None),
     ("Harbour", "Coast Homes", "housing", -70, 70, 2, "", None),
@@ -399,7 +446,8 @@ class Town:
         self.lines = [Line(n, name, col, stops) for n, name, col, stops in LINES]
         for line in self.lines:
             for s in line.stops:
-                self.stops[s].lines.append(line.number)
+                if line.number not in self.stops[s].lines:
+                    self.stops[s].lines.append(line.number)
             line.geom = L["line_geom"][line.number]
             line.seg = [streets.polyline_length(g) for g in line.geom]
         self.places = []
@@ -492,10 +540,12 @@ class Town:
         t = arrive_by - 0.5 - legs[-1][2]                  # be at the last stop by then
         for _, ln, fr, to in reversed(buses):
             line = self.line(ln)
-            i1, i2 = line.index(fr), line.index(to)
-            d = 1 if i2 > i1 else -1
+            d = line.direction(fr, to)
+            i1 = line.start_index(fr, d)
             deps, off = self.timetable(line, weekday)
-            fits = [dep for dep in deps[d] if dep + off[d][i2] <= t]
+            ride = line.ride(fr, to, d) * SLACK + (BUS_LAYOVER if line.ring and i1 + d * len(
+                line._steps(fr, to, d)) not in range(len(line.stops)) else 0)
+            fits = [dep for dep in deps[d] if dep + off[d][i1] + ride <= t]
             if not fits:
                 return max(0, arrive_by - total - 1)
             dep = max(fits)
@@ -535,9 +585,8 @@ class Town:
             best[(stop, line)] = cost
             for ln in self.stops[stop].lines:
                 L = self.line(ln)
-                i = L.index(stop)
                 change = 0 if (line is None or line == ln) else TRANSFER_PENALTY
-                for j in (i - 1, i + 1):
+                for i, j in ((i, j) for i in L.indexes(stop) for j in (i - 1, i + 1)):
                     if 0 <= j < len(L.stops):
                         nxt = L.stops[j]
                         if path and path[-1][0] == ln:

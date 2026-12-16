@@ -5,7 +5,7 @@
 from collections import defaultdict
 from world import World
 
-w = World(150, seed=7)
+w = World(300, seed=7)          # (the ring line needs a full-size town for drivers)
 w.run(days=1)
 deps = defaultdict(list)
 for _ in range(144):

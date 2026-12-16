@@ -916,10 +916,6 @@ class BusinessView:
         bs = sorted(e.businesses.values(), key=lambda b: (b.public, order.get(b.kind, 7), b.name))
         mouse = pygame.mouse.get_pos()
         self.rows = []
-        staff = {}
-        for l in w.lives:
-            if l.job:
-                staff[l.job.place.id] = staff.get(l.job.place.id, 0) + 1
         for b in bs:
             r = pygame.Rect(16, y - 2, MAP_W - 32, 19)
             self.rows.append((r, b.place))
@@ -932,7 +928,8 @@ class BusinessView:
             status = "open" if b.open else "CLOSED"
             col = TEXT if b.open else (150, 60, 60)
             cells = [(b.name, 20, LINK), (self.KIND.get(b.kind, b.kind), 230, DIM), (status, 345, col),
-                     (str(staff.get(b.place.id, 0)), 425, TEXT)]
+                     ("{}/{}".format(*w.ownership.staff(b.place)), 425,
+                      TEXT if w.ownership.staff(b.place)[0] >= w.ownership.staff(b.place)[1] else (180, 90, 40))]
             if b.public:
                 cells.append(("paid by the town", 480, DIM))
             elif b.kind == "bank":

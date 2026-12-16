@@ -615,6 +615,21 @@ weekly, pay the mortgage and repairs. Repairs left undone and rent rises upset t
 gossip and make tenants move out sooner. The panel shows what someone owns or who they rent
 from; the People page has an Owners filter.
 
+## The ring line, South Road and Bay Road
+
+**South Road** runs from Meadowbrook along the south edge (with its own bridge over the river)
+to Park Road at South Park, and **Bay Road** goes on from Park Road to Beach. **Line 1 is now a
+ring**: Meadowbrook - Westhill - Old Mill - Central Station - Market Square - Harbour - Beach -
+South Park - Meadowbrook, with buses going round both ways. People ride the quicker way round,
+and through Meadowbrook without changing. The ring needs twice the buses, so the Bus Depot
+has 44 driver jobs (8 more early and late shifts); with too few drivers it runs every 40
+minutes. Meadow Path stays a footpath.
+
+## Staff
+
+Every business shows its staff as filled/positions (e.g. 3/5) on the Businesses page and in its
+panel ("Staff 3/5 · 2 jobs open"); an owner running the place counts as staff.
+
 ## Tuning knobs
 
 - `town.py`: `STOPS`, `LINES`, `PLACES` (the map), `OPENING`, `BUS_EVERY`, `WALK_PX_PER_TICK`,

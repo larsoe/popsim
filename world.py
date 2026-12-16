@@ -704,6 +704,8 @@ class World:
         i = line.index(bus.home)
         far = len(line.stops) - 1 if bus.dir > 0 else 0
         out_back = 2 * line.ride_ticks(min(i, far), max(i, far)) + 2 * BUS_LAYOVER + 1
+        if line.ring:                     # (round once and back to the home stop)
+            out_back = line.ride_ticks(0, len(line.stops) - 1) + BUS_LAYOVER + 1
         if bus.home != DEPOT_STOP:
             out_back += 2 * math.dist(self.town.stops[bus.home].pos,
                                       self.town.stops[DEPOT_STOP].pos) / BUS_SPEED
@@ -779,8 +781,10 @@ class World:
             line = bus.line
             stop = self._handover_stop(bus)
             hi = line.index(stop)
-            if (hi - bus.idx) * bus.dir < 0:
+            if not line.ring and (hi - bus.idx) * bus.dir < 0:
                 continue                          # heading away from where drivers change
+            if line.ring:
+                hi = line.start_index(stop, d=bus.dir) if stop != line.stops[0] else hi
             d, dep = bus.trip
             off = self._trips(line)[1][d]
             eta = dep + off.get(hi, 0) - self.tick
@@ -927,17 +931,21 @@ class World:
                         bus.trail.append((1 - max(bus.budget, 0), bus.pos))
                     continue
                 nxt = bus.idx + bus.dir
-                if not 0 <= nxt < len(line.stops):        # end of the line
+                if not 0 <= nxt < len(line.stops):        # end of the line (a ring: round again)
                     now = self.tick + 1 - bus.budget
                     # the next departure from here (a late bus runs its trip late)
-                    trip = self._next_trip(line, -bus.dir, now + BUS_LAYOVER - 3.0)
+                    way = bus.dir if line.ring else -bus.dir
+                    trip = self._next_trip(line, way, now + BUS_LAYOVER - 3.0)
                     running = sum(1 for b in self.buses if b.line is line and b.in_service)
                     if trip is None or trip[0] - now > 9 or (running > self._wanted(line) and trip[0] - now > 1):
                         self._bus_ends(bus, 1 - max(bus.budget, 0))    # no more trips for it: depot
                         continue
                     self._claimed().add((line.number, trip[1], trip[2]))
                     bus.trip = (trip[1], trip[2])
-                    bus.dir = -bus.dir
+                    if line.ring:
+                        bus.idx = 0 if bus.dir > 0 else len(line.stops) - 1
+                    else:
+                        bus.dir = -bus.dir
                     bus.trips += 1
                     bus.served = None                     # take on people going back
                     bus.budget -= BUS_LAYOVER
@@ -969,12 +977,15 @@ class World:
         line = bus.line
         if bus.done or not bus.in_service or stop_name not in line.stops:
             return None
+        f = self.weather.bus_factor() if self.weather else 1.0
+        if bus.stop == stop_name:
+            return bus.left / (BUS_SPEED * f)
+        if line.ring:
+            ride = line.ride(bus.stop, stop_name, bus.dir)
+            return bus.left / (BUS_SPEED * f) + BUS_DWELL + ride / f
         j = line.index(stop_name)
         if (j - bus.idx) * bus.dir < 0:
             return None
-        f = self.weather.bus_factor() if self.weather else 1.0
-        if j == bus.idx:
-            return bus.left / (BUS_SPEED * f)
         return bus.left / (BUS_SPEED * f) + BUS_DWELL + line.ride_ticks(bus.idx, j) / f
 
     def _phase(self, l, t):
@@ -1021,10 +1032,9 @@ class World:
             moved += 1
             self._next_leg(l)
         line = bus.line
-        here = line.index(stop)
         for l in (list(self.waiting[stop]) if boarding else []):
             st, ln, to, _ = l.wait
-            if ln == line.number and (line.index(to) - here) * bus.dir > 0:
+            if ln == line.number and to != stop and line.direction(stop, to) == bus.dir:
                 if l.t_used > t + (BUS_DWELL if alighting else 0.0):
                     continue                      # got to the stop just after this bus left
                 self._phase(l, max(t, l.t_used))

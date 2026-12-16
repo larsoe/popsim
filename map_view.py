@@ -57,7 +57,7 @@ HOME_COL = (40, 110, 220)
 WORK_COL = (40, 160, 60)
 
 # Buttons in the bar: (label, action). None = a gap between groups.
-VERSION = "2026-12-15 q (owners, landlords, network rings)"
+VERSION = "2026-12-16 r (ring line, South Road and Bay Road, staff counts)"
 
 BUTTONS = [("Map", "map"), ("Network", "network"), ("Charts", "charts"), ("Businesses", "business"),
            ("Diary", "diary"), ("Paper", "paper"), ("People", "people"), ("Guide", "guide"),
@@ -517,7 +517,8 @@ class Viewer:
             kind, obj = self._hit((mx, my), people=False)
             txt = None
             if kind == "bus":
-                txt = f"{obj.line.name} bus to {self._terminus(obj)} - {len(obj.passengers)} on board"
+                txt = (f"{obj.line.name} bus {'' if obj.line.ring else 'to '}{self._terminus(obj)} - "
+                       f"{len(obj.passengers)} on board")
             elif kind == "stop":
                 txt = f"{obj.name} stop ({', '.join(f'Line {n}' for n in obj.lines)}) - " \
                       f"{len(w.waiting[obj.name])} waiting"
@@ -808,6 +809,9 @@ class Viewer:
                 "Drinks": "having drinks", "Browsing": "browsing"}.get(d, d)
 
     def _terminus(self, bus):
+        if bus.line.ring:                   # "Line 1 (ring) bus round via Westhill"
+            via = bus.line.stops[1] if bus.dir > 0 else bus.line.stops[-2]
+            return f"{'clockwise' if bus.dir > 0 else 'anticlockwise'}, via {via}"
         return bus.line.stops[-1] if bus.dir > 0 else bus.line.stops[0]
 
     def _place_panel(self, p, x, y):
@@ -988,9 +992,11 @@ class Viewer:
         here = [l for l in w.lives if l.loc is p]
         staff = [l for l in here if l.activity and l.activity.kind == "work"]
         visitors = [l for l in here if l not in staff]
-        jobs = [l for l in w.lives if l.job and l.job.place is p]
-        if jobs:
-            y = self._text(f"{len(jobs)} people work here", x, y, self.f_small, DIM)
+        have, places = w.ownership.staff(p)
+        if places:
+            gap = places - have
+            y = self._text(f"Staff {have}/{places}" + (f" · {gap} job{'s' if gap > 1 else ''} open" if gap else ""),
+                           x, y, self.f_small, (180, 90, 40) if gap else DIM)
         y = self._people_list("Working now", [(l, l.job.title if l.job else "working") for l in staff], x, y)
         y = self._people_list("Here now" if not staff else "Visitors",
                               [(l, self._short_doing(l, p)) for l in visitors], x, y)
@@ -1013,9 +1019,10 @@ class Viewer:
             if bus.driver:
                 y = self._people_list("Driver", [(bus.driver, w.doing(bus.driver))], x, y)
             return y
-        y = self._text(f"{bus.line.name} bus to {self._terminus(bus)}", x + 20, y, self.f_mid)
+        to = "" if bus.line.ring else "to "
+        y = self._text(f"{bus.line.name} bus {to}{self._terminus(bus)}", x + 20, y, self.f_mid)
         stops = bus.line.stops if bus.dir > 0 else list(reversed(bus.line.stops))
-        here = stops.index(bus.stop)
+        here = bus.idx if bus.dir > 0 else len(stops) - 1 - bus.idx
         route = "  ".join((f"[{s}]" if i == here else s) for i, s in enumerate(stops))
         for ln in wrap(route, self.f_small, PANEL_W - 30):
             y = self._text(ln, x, y, self.f_small, DIM)
@@ -1054,7 +1061,7 @@ class Viewer:
                 mins = round(eta * 10)
                 when = "at the stop now" if bus.stop == st.name and bus.left == 0 \
                     else "arriving now" if mins < 1 else f"in about {mins} min"
-                y = self._text(f"   {bus.line.name} to {self._terminus(bus)}: {when}, "
+                y = self._text(f"   {bus.line.name} {'' if bus.line.ring else 'to '}{self._terminus(bus)}: {when}, "
                                f"{len(bus.passengers)} on board", x, y, self.f_small)
         else:
             y = self._text("No buses on the way (they run 05:30-23:30)", x, y, self.f_small, DIM)
