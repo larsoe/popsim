@@ -289,8 +289,9 @@ def setup_lives(people, town, now, rng):
         p = pool.pop()
         r = rng.random()
         age = p.age(now)
-        if r < 0.38 and pool:                                  # couple
-            q = min(pool, key=lambda x: abs(x.age(now) - age) + rng.uniform(0, 8))
+        match = [x for x in pool if x.sex in p.attraction and p.sex in x.attraction]
+        if r < 0.38 and match:                                 # couple (attracted to each other)
+            q = min(match, key=lambda x: abs(x.age(now) - age) + rng.uniform(0, 8))
             pool.remove(q)
             households.append(("couple", [p, q]))
         elif r < 0.55 and age < 40 and len(pool) >= 2:         # flatmates

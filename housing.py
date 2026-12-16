@@ -25,12 +25,17 @@ RENT = {   # kr a week per household
     "Market Court": 3200, "Harbour View": 3100, "Station Court": 2700, "Lakeview Flats": 2700,
     "Brook Houses": 2400, "Elm Court": 2400, "Forest Lodges": 2300, "Meadow Terraces": 2100,
     "Willow Row": 2000, "Orchard Flats": 1900,
+    # for a town of 400
+    "Meadow Court": 2000, "Brookside Houses": 2300, "Hillside Houses": 2300, "Millpond Flats": 2200,
+    "Railway Flats": 2500, "Birch Houses": 2900, "Dock Lofts": 2700, "Campus Court": 1800,
+    "Fern Cottages": 2000, "Dune Houses": 3200,
 }
 SOCIAL = "Westhill Court"
 SOCIAL_FULL_RENT = 2000          # what a flat there really costs: the town pays the difference
 FLATS = {"Station Flats", "Riverside Flats", "Harbour Flats", "Parkview Flats", "Shore Flats",
          "Campus Flats", "Student Housing", "Market Lofts", "Market Court", "Harbour View",
-         "Station Court", "Lakeview Flats", "Elm Court", "Orchard Flats"}
+         "Station Court", "Lakeview Flats", "Elm Court", "Orchard Flats", "Meadow Court",
+         "Millpond Flats", "Railway Flats", "Dock Lofts", "Campus Court"}
 LANDLORDS = {"flats": "Fjordby Housing", "houses": "Coast Homes"}
 UPKEEP = 0.25                    # share of the rent spent on repairs and upkeep
 

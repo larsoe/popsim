@@ -468,6 +468,14 @@ def _load_ages():
     return bands
 
 
+# Sexual orientation by age: % lesbian/gay and % bisexual, from Statistics Norway's quality of
+# life survey 2020 (7% LGB+ in all; 11% at 18-29, mostly bisexual; about 3% in the oldest
+# groups). "Other orientation" (2.7%) counts as attracted to the other sex here.
+ORIENTATION = {   # up to this age: (gay/lesbian %, bisexual %)
+    24: (1.5, 5.7), 29: (2.7, 5.1), 39: (1.8, 3.0), 49: (1.3, 1.6), 66: (1.0, 0.9), 200: (0.6, 0.5),
+}
+
+
 class PersonFactory:
     """Creates random people. Loads the name and age data once."""
 
@@ -527,8 +535,13 @@ class PersonFactory:
         p.mood_base = clamp(rng.gauss(0.1, 0.2), -0.5, 0.6)
         p.mood = p.mood_base
         other = "Female" if sex == "Male" else "Male"
-        r = rng.random()
-        p.attraction = frozenset({other} if r < 0.88 else {sex} if r < 0.94 else {sex, other})
+        gay, bi = ORIENTATION[next(k for k in sorted(ORIENTATION) if age <= k)]
+        if sex == "Female":                       # (bisexuality more common among women)
+            gay, bi = gay * 1.1, bi * 1.4
+        else:
+            gay, bi = gay * 0.85, bi * 0.6
+        r = rng.random() * 100
+        p.attraction = frozenset({sex} if r < gay else {sex, other} if r < gay + bi else {other})
         self._give_taste(p)
         p.core = dict(p.interests)
         return p

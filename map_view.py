@@ -1396,7 +1396,7 @@ class Viewer:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--people", type=int, default=300)
+    ap.add_argument("--people", type=int, default=400)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--screenshot", help="render one frame to this PNG and exit")
     ap.add_argument("--at", default="08:00", help="time for --screenshot, HH:MM (day 1)")

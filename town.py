@@ -338,13 +338,13 @@ PLACES = [
     # Old Mill: river and industry
     ("Old Mill", "Mill Row", "home", -55, -70, 6, "", None),
     ("Old Mill", "Riverside Flats", "home", 55, -75, 8, "", None),
-    ("Old Mill", "Old Mill Works", "factory", -60, 75, 26, "", (40, 26)),
+    ("Old Mill", "Old Mill Works", "factory", -60, 75, 30, "", (40, 26)),
     ("Old Mill", "Mill River banks", "nature", 75, 105, 0, "River", (60, 30)),
     ("Old Mill", "Millstone Café", "cafe", 70, 35, 3, "", None),
     ("Old Mill", "The Waterwheel", "bar", -85, 10, 2, "", None),
     # Central Station: offices and culture
     ("Central Station", "Station Flats", "home", -70, -80, 10, "", (34, 22)),
-    ("Central Station", "Central Offices", "office", 75, -75, 32, "", (38, 28)),
+    ("Central Station", "Central Offices", "office", 75, -75, 40, "", (38, 28)),
     ("Central Station", "Station Court", "home", -60, 100, 14, "", (32, 20)),
     ("Central Station", "Bio Central", "cinema", 85, 60, 3, "", None),
     ("Central Station", "Pageturner Books", "bookshop", -75, 60, 2, "", None),
@@ -382,7 +382,7 @@ PLACES = [
     ("Harbour", "Harbour Flats", "home", -60, -80, 8, "", (32, 20)),
     ("Harbour", "Pier Houses", "home", 45, -90, 4, "", None),
     ("Harbour", "Harbour View", "home", -20, -110, 12, "", (32, 20)),
-    ("Harbour", "Harbour Works", "harbour", -50, 80, 20, "", (36, 26)),
+    ("Harbour", "Harbour Works", "harbour", -50, 80, 26, "", (36, 26)),
     ("Harbour", "Harbour Waters", "nature", 75, 50, 0, "Sea", (50, 60)),
     ("Harbour", "Dockside Café", "cafe", -80, 10, 3, "", None),
     # Forest Edge
@@ -425,6 +425,17 @@ PLACES = [
     ("Meadowbrook", "Willow Row", "home", 40, -70, 10, "", None),
     ("Meadowbrook", "Meadow Grocer", "grocery", -80, 40, 4, "", None),
     ("Meadowbrook", "Brook Café", "cafe", 50, 60, 3, "", None),
+    # More homes for a town of 400
+    ("Meadowbrook", "Meadow Court", "home", -95, -60, 14, "", (32, 22)),
+    ("Meadowbrook", "Brookside Houses", "home", 90, -25, 8, "", None),
+    ("Westhill", "Hillside Houses", "home", -85, 25, 8, "", None),
+    ("Old Mill", "Millpond Flats", "home", -55, 110, 12, "", (32, 20)),
+    ("Central Station", "Railway Flats", "home", 95, 60, 14, "", (32, 22)),
+    ("Lakeside", "Birch Houses", "home", -60, -70, 8, "", None),
+    ("Harbour", "Dock Lofts", "home", 60, 55, 10, "", (30, 20)),
+    ("University", "Campus Court", "home", 80, 55, 12, "", (32, 20)),
+    ("Forest Edge", "Fern Cottages", "home", 20, 70, 6, "", None),
+    ("Beach", "Dune Houses", "home", -95, 20, 6, "", None),
 ]
 
 
