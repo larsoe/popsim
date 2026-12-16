@@ -145,6 +145,7 @@ class Visitors:
         w.planner.plan_day(life, w.now.start_of_day(), w)
         what = "on business" if v.kind == "business" else "camping" if v.kind == "camper" else "on holiday"
         nights = life.visit.leave_day - w.now.total_days
+        w.stats[f"visitors arrived {v.kind}"] += 1
         w.arrive_by_train(life)
         w.log("visitors", f"{life.person.name} arrived {what}, staying {nights} "
               f"night{'s' if nights != 1 else ''} at {v.place.name}", [life.person.id],

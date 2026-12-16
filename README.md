@@ -3,7 +3,7 @@
 Run:
 
     pip install pygame
-    python map_view.py                # watch the town live (300 people)
+    python map_view.py                # watch the town live (400 people)
     python map_view.py --load         # continue the town saved in population.db
                                       # up/down: 8 speeds, 1 game hour = 3 s down to 6 min
     python map_view.py --people 80 --seed 7
@@ -629,6 +629,42 @@ minutes. Meadow Path stays a footpath.
 
 Every business shows its staff as filled/positions (e.g. 3/5) on the Businesses page and in its
 panel ("Staff 3/5 · 2 jobs open"); an owner running the place counts as staff.
+
+## 400 people
+
+The default town has 400 people (`--people` sets another number), with ten new blocks of homes
+(Meadow Court, Brookside Houses, Hillside Houses, Millpond Flats, Railway Flats, Birch Houses,
+Dock Lofts, Campus Court, Fern Cottages, Dune Houses) and more jobs at the offices, the factory
+and the harbour.
+
+## Who people fall for
+
+How many are lesbian/gay or bisexual follows Statistics Norway's quality of life survey (2020):
+about 11% of 18-29 year olds (mostly bisexual), falling to about 1% in the oldest groups;
+bisexuality a bit more common among women. Couples only form between people attracted to each
+other (also the couples a town starts with). That gives about 1-2% same-sex couples, women and
+men about equally, close to the share of same-sex marriages in Norway.
+
+## A household's pets
+
+Pets belong to the whole household: the grown-ups take turns walking the dog (whoever has done
+fewest walks lately, allowing for how fond of the dog they are, and is free at that hour), and
+someone left doing most of the walks grumbles. One stock of pet food at home, whoever passes the
+pet shop buys more, anyone takes a sick pet to the vet, and the bills are shared. When a
+household splits up, each pet goes with whoever loves it most (if pets are allowed where they
+move). The People page has a "Pet owners" filter; a home's panel lists its pets.
+
+## Bank statements
+
+Every Sunday night each person and each business (not the public places, paid by the town) gets
+a statement for the week: balances at the start and end (pocket, savings, loans; a business's
+cash and loans), income and spending by category, and every payment. A business's sales are one
+line a day (like a card terminal's settlement). Statements go to their own SQLite file next to
+the save (population.db -> population_statements.db), about 20 MB a game year, and are read on
+the Statements tab of the Diary page (pick a week on the left). In memory, people and businesses
+keep only the last two weeks of payments. Loading an earlier save rolls the file back to that
+week; a new town starts a fresh file. Statements are only written when the town runs in the
+viewer.
 
 ## Tuning knobs
 

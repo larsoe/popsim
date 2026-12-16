@@ -67,8 +67,8 @@ print(f"6. Film Club with 2 members: no film festival ({w.events[-1][2][:70]}...
 
 # 7. Campers at the campsite
 campers = [l for l in w.lives if l.role == "visitor" and l.visit.place is camp]
-came = sum(1 for _, k, t, _ in w.events if k == "visitors" and "camping" in t)
-print(f"7. {len(campers)} campers now; {came} arrived in the last part of the log")
+came = w.stats["visitors arrived camper"]
+print(f"7. {len(campers)} campers now; {came} have come since the start")
 assert came > 0 or campers
 
 # 8. Full venues turn people away

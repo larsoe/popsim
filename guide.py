@@ -380,9 +380,25 @@ def guide(w):
                                f"neglected pets are given to someone else.", []),
         ("House rules", "No dogs in the flats (Fjordby Housing's rule): a dog owner who moves into a flat "
                         "must find the dog a new home. Cats and goldfish are fine anywhere.", []),
-        ("Dogs", "Dogs are walked twice a day in the owner's park. Dog owners who meet there get to know "
+        ("Dogs", "Dogs are walked twice a day in the park. Dog owners who meet there get to know "
                  "each other.", []),
+        ("A household's pets", "Pets belong to the whole household. The grown-ups take turns walking the "
+                               "dog (whoever has done fewest walks lately and is free); someone doing most "
+                               "of them grumbles. There is one stock of pet food at home, whoever passes "
+                               "the pet shop buys more, anyone takes a sick pet to the vet, and the bills "
+                               "are shared. If the household splits up, a pet goes with whoever loves it "
+                               "most (if pets are allowed where they move).", []),
         ("Away?", "When the whole household is away, a friend in town feeds the pets.", []),
+    ]))
+
+    # ---- Bank statements ----
+    out.append(("Bank statements", [
+        (None, "Every Sunday night each person and each business gets a statement for the week: "
+               "balances at the start and end (pocket money, savings and loans; a business's cash and "
+               "loans), income and spending by category, and every payment (a business's sales are one "
+               "line a day). They are stored in a file next to the save (population_statements.db) "
+               "and read on the Statements tab of the Diary page. People and businesses only remember "
+               "the last two weeks of payments themselves.", []),
     ]))
 
     # ---- The newspaper ----
