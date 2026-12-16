@@ -596,6 +596,8 @@ class Viewer:
         elif name == "load":
             try:
                 self.set_world(persistence.load(self.db))
+                from statements import path_for
+                self.world.statements.attach(path_for(self.db))     # (rolled back to this week)
                 self.flash(f"Loaded {self.world.now}")
             except Exception as e:
                 self.flash(f"Could not load: {e}")
@@ -1429,15 +1431,20 @@ def main():
     pygame.display.set_caption(f"Population simulator - version {VERSION}")
     print(f"Population simulator, version {VERSION}, running from {os.path.dirname(os.path.abspath(__file__))}")
     world = None
+    loaded = False
     if args.load:
         try:
             world = persistence.load(args.db)
+            loaded = True
         except (ValueError, FileNotFoundError) as e:
             print(f"Could not load the saved town: {e}. Starting a new town.")
     if world is None:
         world = World(args.people, seed=args.seed)
     viewer = Viewer(world, screen)
     viewer.db = args.db
+    if not args.screenshot:
+        from statements import path_for            # weekly bank statements, next to the save
+        world.statements.attach(path_for(args.db), fresh=not loaded)
 
     if args.screenshot:
         hh, mm = map(int, args.at.split(":"))

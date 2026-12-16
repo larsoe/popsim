@@ -73,6 +73,7 @@ from gossip import Gossip
 from community import Community
 from classes import Classes
 from ownership import Ownership
+from statements import Statements
 import routine as routine_mod
 
 # News that goes into the diary of a business it mentions (chit-chat and
@@ -195,6 +196,7 @@ class World:
         self.community = Community(self)
         self.classes = Classes(self)
         self.ownership = Ownership(self)
+        self.statements = Statements(self)
         self._new_day()
 
     # ---- helpers ----
@@ -335,6 +337,8 @@ class World:
     def _new_day(self):
         date = self.now.start_of_day()
         today = date.total_days
+        if date.weekday_index == 0 and hasattr(self, "statements"):
+            self.statements.snapshot()                # (balances as Sunday ends)
         if self.weather is not None:
             self._snapshot(date)
         self.weather = next_weather(self.weather, date.season, self.rng)
@@ -343,6 +347,8 @@ class World:
         if today > self.economy.start_day:
             self.economy.daily(date)
             self.economy.daily_staff(date)
+            if date.weekday_index == 0 and hasattr(self, "statements"):
+                self.statements.week_done(date)       # (last week's bank statements)
             self.education.daily(date)
             if date.weekday_index == 0:
                 self.housing.weekly(date)

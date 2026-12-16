@@ -35,7 +35,7 @@ import math
 from collections import deque
 from dataclasses import dataclass, field
 
-from gametime import TICKS_PER_DAY, DAYS_PER_YEAR
+from gametime import GameTime, TICKS_PER_DAY, DAYS_PER_YEAR
 from economy import WAGE
 
 # kind: (cost of goods as share of the price, daily rent, local suppliers {kind: share of stock})
@@ -90,6 +90,9 @@ NEW_NAMES = {
 }
 
 # Which books are money in (+1) or out (-1), for the business's money page
+SALES_KEYS = ("sales town", "sales outside", "sales business")
+DAY_LABEL = {"sales town": "Sales to townspeople", "sales outside": "Trade from outside town",
+             "sales business": "Sales to businesses", "sale costs": "Costs of tickets and trips"}
 LEDGER_SIGN = {"sales town": 1, "sales outside": 1, "sales business": 1, "repayments": 1,
                "wages": -1, "stock": -1, "rent": -1, "interest": -1, "repaid": -1, "lent": -1,
                "tax": -1, "rent relief": 1, "loan": 1, "investment": 1, "owner": -1, "owner in": 1}
@@ -145,7 +148,8 @@ class Business:
     today: dict = field(default_factory=dict)        # this day's books
     history: list = field(default_factory=list)      # finished days
     diary: deque = field(default_factory=lambda: deque(maxlen=600))   # (GameTime, text, ids)
-    ledger: deque = field(default_factory=lambda: deque(maxlen=500))  # (GameTime, kr +/-, what, who)
+    ledger: deque = field(default_factory=lambda: deque(maxlen=3000))  # (GameTime, kr +/-, what, who); 2 weeks
+    sales_day: dict = field(default_factory=dict)    # today's sales, one ledger line a day: key -> [kr, n]
     tax_owed: float = 0.0     # business tax since the last tax day (paid every 4 weeks)
 
     @property
@@ -155,9 +159,25 @@ class Business:
     def book(self, key, amount, note=None, who=None):
         self.today[key] = self.today.get(key, 0.0) + amount
         sign = LEDGER_SIGN.get(key)
+        if key in SALES_KEYS and amount and not (note and (note.startswith("Rent:") or note.startswith("Sold"))):
+            # (sales: one line a day, see close_day_ledger; rents and house sales stay single lines)
+            agg = self.sales_day.setdefault(key, [0.0, 0])
+            agg[0] += amount
+            agg[1] += 1
+            return
         if sign and amount:
             from people import CLOCK
             self.ledger.append((CLOCK["now"], round(sign * amount, 2), note or LEDGER_LABEL[key], who))
+
+    def close_day_ledger(self, day):
+        """The day's sales as one ledger line each (like a card terminal's settlement)."""
+        t = GameTime(day.total_days * TICKS_PER_DAY + TICKS_PER_DAY - 1)
+        for key, (kr_, n) in sorted(getattr(self, "sales_day", {}).items()):
+            if key in ("sales town", "sales business"):
+                self.ledger.append((t, round(kr_, 2), f"{DAY_LABEL[key]} ({n})", f"{n} sale{'s' if n > 1 else ''}"))
+            else:
+                self.ledger.append((t, round(kr_, 2), DAY_LABEL[key], ""))
+        self.sales_day = {}
 
     def profit(self, days):
         h = self.history[-days:]
@@ -245,6 +265,9 @@ class Economy:
         need = price * cogs if stock else 0.0
         if not stock:
             b.cash -= price * cogs             # (fuel and food for the trip)
+            agg = b.sales_day.setdefault("sale costs", [0.0, 0])
+            agg[0] -= price * cogs
+            agg[1] += 1
         if b.stock < need:
             b.book("sold out", 1)
             return False
@@ -392,6 +415,7 @@ class Economy:
                "stock": t.get("stock", 0), "rent": t.get("rent", 0), "interest": t.get("interest", 0),
                "sold out": int(t.get("sold out", 0)), "debt": self.debt(b)}
         b.history.append(rec)
+        b.close_day_ledger(day)
         if len(b.history) > 2 * DAYS_PER_YEAR:
             del b.history[:DAYS_PER_YEAR]
         if not b.public and b.kind != "bank" and (sales or costs):
@@ -668,6 +692,7 @@ class Economy:
         self.loans.append(loan)
         bank.cash -= amount
         b.cash += amount
+        b.ledger.append((self.world.now, round(amount, 2), "Loan from the bank", bank.name))
         bank.book("lent", amount)
         self.note(b, f"Borrowed {kr(amount)} from the bank")
         self.note(bank, f"Lent {kr(amount)} to {b.place.name}")

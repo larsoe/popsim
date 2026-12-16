@@ -476,8 +476,8 @@ class DiaryView:
         self.tabs = []
         x = 560
         mouse = pygame.mouse.get_pos()
-        for tab, label in (("diary", "Diary"), ("money", "Money")):
-            r = pygame.Rect(x, 12, 70, 22)
+        for tab, label in (("diary", "Diary"), ("money", "Money"), ("statements", "Statements")):
+            r = pygame.Rect(x, 12, 70 if tab != "statements" else 92, 22)
             on = self.tab == tab
             pygame.draw.rect(screen, (70, 110, 190) if on else
                              ((225, 232, 248) if r.collidepoint(mouse) else (240, 240, 245)), r, border_radius=4)
@@ -485,12 +485,16 @@ class DiaryView:
             t = self.f.render(label, True, (255, 255, 255) if on else TEXT)
             screen.blit(t, t.get_rect(center=r.center))
             self.tabs.append((r, tab))
-            x += 76
+            x += r.width + 6
 
     def hit(self, pos):
         for r, tab in self.tabs:
             if r.collidepoint(pos):
                 self.tab, self.offset = tab, 0
+                return True
+        for r, week in getattr(self, "week_rows", []):
+            if r.collidepoint(pos):
+                self.week, self.offset = week, 0
                 return True
         return False
 
@@ -502,12 +506,18 @@ class DiaryView:
         screen.fill(BG, (0, 0, MAP_W, MAP_H))
         if self.place is not None:
             b = w.economy.of(self.place)
-            if self.tab == "money" and b is not None:
+            if self.tab == "statements" and b is not None and not b.public:
+                self._statements(screen, "business", self.place.id, b.name)
+            elif self.tab == "money" and b is not None:
                 self._business_money(screen, b)
             else:
                 self._place(screen, self.place)
             if b is not None:
                 self._tabs(screen)
+            return
+        if selected is not None and self.tab == "statements":
+            self._statements(screen, "person", selected.person.id, selected.person.name)
+            self._tabs(screen)
             return
         if selected is not None and self.tab == "money":
             self._person_money(screen, selected)
@@ -539,22 +549,113 @@ class DiaryView:
 
     # ---- the money pages ----
 
-    CATEGORIES = [("Rent", ("Rent",)), ("Food", ("Groceries", "Lunch", "Dinner", "Breakfast", "A meal",
-                                                  "Coffee", "Canteen", "Snack", "food")),
-                  ("Bills", ("Bills",)), ("Tax", ("Income tax",)), ("Events", ("Ticket",)),
-                  ("Courses", ("Course",)), ("Stays and travel", ("night", "boat")),
-                  ("Faith", ("collection",)), ("Loans", ("Loan",)),
-                  ("Pets", ("Pet food", "vet", "goldfish", "lead", "scratching", "bowl")),
-                  ("Health and fitness", ("Doctor", "gym", "Gym", "trainer", "Sick pay")), ("Plants and garden", ("Plant", "garden",
-                                                                                              "Flowers", "Seeds"))]
-
     def category(self, what, kind):
-        if kind == "transfer":
-            return "Savings"
-        for name, keys in self.CATEGORIES:
-            if any(k in what for k in keys):
-                return name
-        return "Shopping and other" if kind in ("expense", "food") else "Income"
+        from statements import category
+        return category(what, kind)
+
+    # ---- weekly bank statements (read back from the statements file) ----
+
+    def _statements(self, screen, kind, owner, name):
+        w = self.world
+        S = w.statements
+        screen.blit(self.f_mid.render(f"{name}: bank statements", True, TEXT), (20, 12))
+        key = (kind, owner, S.start)
+        if getattr(self, "_weeks_key", None) != key:          # (read the file once, not every frame)
+            self._weeks_key, self._weeks = key, S.weeks(kind, owner)
+            self._stmt_cache = {}
+            if getattr(self, "week", None) not in [r[0] for r in self._weeks]:
+                self.week = self._weeks[0][0] if self._weeks else None
+        weeks = self._weeks
+        self.week_rows = []
+        if not weeks:
+            msg = ("No statements yet: the first one is written on Sunday night." if S.path else
+                   "Statements are only kept when the town runs in the viewer (they go to a file next to the save).")
+            screen.blit(self.f.render(msg, True, DIM), (20, 44))
+            return
+        # The weeks (newest first)
+        y = 44
+        screen.blit(self.f_small.render("Week", True, (60, 60, 140)), (20, y))
+        screen.blit(self.f_small.render("In / out", True, (60, 60, 140)), (150, y))
+        y += 18
+        mouse = pygame.mouse.get_pos()
+        for week, start, end, inc, out, closing in weeks[:40]:
+            r = pygame.Rect(14, y - 1, 290, 17)
+            if week == self.week:
+                pygame.draw.rect(screen, (225, 232, 248), r)
+            elif r.collidepoint(mouse):
+                pygame.draw.rect(screen, (240, 242, 248), r)
+            label = start.split(", ")[1].split(" (")[0] + " - " + end.split(", ")[1].split(" (")[0].split(" ")[-1]
+            screen.blit(self.f_small.render(label, True, TEXT), (20, y))
+            net = inc - out
+            txt = f"+{inc:,.0f} / -{out:,.0f}".replace(",", " ")
+            screen.blit(self.f_small.render(txt, True, (40, 120, 60) if net >= 0 else (180, 60, 50)), (150, y))
+            self.week_rows.append((r, week))
+            y += 17
+        # The chosen statement
+        s = self._stmt_cache.get(self.week)
+        if s is None:
+            s = self._stmt_cache[self.week] = S.get(kind, owner, self.week)
+        if s is None:
+            return
+        x0, y = 330, 44
+        kr = lambda v: f"{v:,.0f} kr".replace(",", " ")
+        screen.blit(self.f.render(f"{s['start']} - {s['end'].split(', ')[1]}", True, TEXT), (x0, y))
+        y += 24
+        if kind == "person":
+            rows = [("Pocket money", s["opening"], s["closing"]), ("Savings", s["savings_open"], s["savings_close"]),
+                    ("Owed to the bank", s["debt_open"], s["debt_close"])]
+        else:
+            rows = [("Cash", s["opening"], s["closing"]), ("Owed to the bank", s["debt_open"], s["debt_close"])]
+        for label, x_ in (("", x0), ("Start of week", x0 + 170), ("End of week", x0 + 300), ("Change", x0 + 430)):
+            screen.blit(self.f_small.render(label, True, (60, 60, 140)), (x_, y))
+        y += 16
+        for label, a, b_ in rows:
+            screen.blit(self.f_small.render(label, True, TEXT), (x0, y))
+            screen.blit(self.f_small.render(kr(a), True, TEXT), (x0 + 170, y))
+            screen.blit(self.f_small.render(kr(b_), True, TEXT), (x0 + 300, y))
+            d = b_ - a
+            screen.blit(self.f_small.render(("+" if d >= 0 else "-") + kr(abs(d)), True,
+                                            DIM if abs(d) < 0.5 else (40, 120, 60) if (d > 0) != (label.startswith("Owed"))
+                                            else (180, 60, 50)), (x0 + 430, y))
+            y += 16
+        y += 8
+        net = s["income"] - s["spending"]
+        screen.blit(self.f.render(f"In {kr(s['income'])} · out {kr(s['spending'])} · "
+                                  f"{'+' if net >= 0 else '-'}{kr(abs(net))}", True,
+                                  (40, 120, 60) if net >= 0 else (180, 60, 50)), (x0, y))
+        y += 22
+        cats = sorted(s["categories"].items(), key=lambda kv: -kv[1])
+        col_y = y
+        for i, (c, v) in enumerate(cats):
+            cx = x0 + (i % 2) * 330
+            cy = col_y + (i // 2) * 16
+            col = (150, 150, 155) if c == "Savings" else (40, 120, 60) if v > 0 else (180, 60, 50)
+            screen.blit(self.f_small.render(c, True, TEXT), (cx, cy))
+            t = self.f_small.render(f"{v:+,.0f}".replace(",", " "), True, col)
+            screen.blit(t, (cx + 300 - t.get_width(), cy))
+        y = col_y + ((len(cats) + 1) // 2) * 16 + 12
+        pygame.draw.line(screen, (200, 200, 200), (x0, y - 4), (MAP_W - 20, y - 4))
+        for label, x_ in (("When", x0), ("Amount", x0 + 90), ("What", x0 + 190), ("Where / who", x0 + 500)):
+            screen.blit(self.f_small.render(label, True, (60, 60, 140)), (x_, y))
+        y += 18
+        lh = self.f_small.get_linesize() + 1
+        tx = s["transactions"]
+        per_page = max(1, (MAP_H - y - 24) // lh)
+        self.offset = max(0, min(self.offset, len(tx) - per_page))
+        for when, amount, what, other, cat in tx[self.offset:self.offset + per_page]:
+            screen.blit(self.f_small.render(when, True, DIM), (x0, y))
+            t = self.f_small.render(f"{amount:+,.0f}".replace(",", " "), True,
+                                    (40, 120, 60) if amount > 0 else (180, 60, 50))
+            screen.blit(t, (x0 + 160 - t.get_width(), y))
+            room = x0 + 490 - (x0 + 190)
+            while what and self.f_small.size(what)[0] > room:
+                what = what[:-2] + "…"
+            screen.blit(self.f_small.render(what, True, TEXT), (x0 + 190, y))
+            screen.blit(self.f_small.render(str(other)[:40], True, DIM), (x0 + 500, y))
+            y += lh
+        if len(tx) > per_page:
+            screen.blit(self.f_small.render(f"{self.offset + 1}-{min(len(tx), self.offset + per_page)} of {len(tx)} "
+                                            f"payments - scroll with the mouse wheel", True, DIM), (x0, MAP_H - 20))
 
     def _person_money(self, screen, l):
         w = self.world
@@ -573,6 +674,9 @@ class DiaryView:
         info = f"cash {b.cash:,.0f} kr · owes the bank {w.economy.debt(b):,.0f} kr".replace(",", " ")
         screen.blit(self.f.render(info, True, DIM), (20, 38))
         entries = [e for e in b.ledger if e[0] is not None]
+        from business import DAY_LABEL
+        for key, (amount, n) in sorted(getattr(b, "sales_day", {}).items()):      # (today's, so far)
+            entries.append((w.now, round(amount, 2), f"{DAY_LABEL[key]} today so far ({n})", ""))
         self._money(screen, entries, lambda e: (e[1], e[2], e[3], "income" if e[1] > 0 else "expense"),
                     business=True)
 

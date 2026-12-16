@@ -36,7 +36,7 @@ from catalog import DATA_DIR, KINDS, CATEGORY_TOPICS, CATEGORY_OF
 
 # The time stamp for money records (set by the World every step)
 CLOCK = {"now": None}
-LEDGER_SIZE = 400
+LEDGER_SIZE = 1500             # (two weeks are kept: see statements.py)
 
 _next_id = itertools.count(1)
 
