@@ -256,6 +256,8 @@ class World:
         self.people.append(life.person)
 
     def remove_life(self, life):
+        if hasattr(self, "pets"):
+            self.pets.leaving(life)
         life.gone = True
         if life in self.lives:
             self.lives.remove(life)
@@ -1398,6 +1400,7 @@ class World:
             self.health.at_doctor(l, b.place)
             return
         if b.kind == "dogwalk":
+            self.pets.walked(l)
             self.health.exercised(l, "Low")
             p.change_mood(0.02)
             p.energy = min(1.0, p.energy + 0.02)

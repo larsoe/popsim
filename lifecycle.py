@@ -35,9 +35,11 @@ class LifeEvents:
         homes = [p for p in self.world.town.places if p.kind == "home" and not is_social(p)]
         return [h for h in homes if h.capacity - len(self.households_at(h)) > 0]
 
-    def _move(self, life, home, household):
+    def _move(self, life, home, household, split=True):
         """Move a person to a home and household (a shared list)."""
         old = life.home
+        left_behind = [m for m in life.household if m is not life] \
+            if split and household is not life.household else []
         if life in life.household:
             life.household.remove(life)
         life.home = home
@@ -48,6 +50,8 @@ class LifeEvents:
             if b.place is old:
                 b.place = home
         init_life(life, self.world.town, self.world.now, self.rng, favourites_only=True)
+        if hasattr(self.world, "pets"):
+            self.world.pets.moved(life, left_behind, home)
 
     def move_in_together(self, a, b):
         w = self.world

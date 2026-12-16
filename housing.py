@@ -170,9 +170,10 @@ class Housing:
         w = self.world
         old = hh[0].home
         group = list(hh)
+        whole = all(m in group for m in (hh[0].household or []))
         new = []
         for m in group:
-            w.life_events._move(m, home, new)
+            w.life_events._move(m, home, new, split=not whole)
         self.arrears.pop(id(hh), None)
         names = " and ".join(m.person.first_name for m in group)
         w.log("life", f"{names} moved from {old.name} to {home.name} ({why})", [m.person.id for m in group],

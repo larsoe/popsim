@@ -67,6 +67,7 @@ class Pets:
     def __init__(self, world):
         self.world = world
         self.pets = []
+        self.rota = {}            # (household key, day) -> today's dog walks
         rng = world.rng
         today = world.now.total_days
         done = set()
@@ -99,11 +100,54 @@ class Pets:
     def dogs(self, l):
         return [pt for pt in self.of(l) if pt.kind == "dog"]
 
-    def walker(self, l):
-        """Who in the household walks the dog: the owner, or a partner now and then."""
-        dogs = self.dogs(l)
-        return bool(dogs) and (any(pt.owner == l.person.id for pt in dogs) or
-                               self.world.rng.random() < 0.3)
+    def adults(self, l):
+        """The household's grown-ups in town (who share the pets)."""
+        return [m for m in (l.household or [l]) if m.role != "visitor" and not getattr(m, "gone", False)]
+
+    def food(self, l):
+        """Days of pet food in the home (the household's shared stock)."""
+        return sum(getattr(m, "pet_food", 0) for m in (l.household or [l]))
+
+    def _rota(self, l, date):
+        """Today's dog walks for the household: [(start, end, person id)], decided once a day.
+        Whoever has done fewest walks lately (fond people count theirs a little less) and is
+        free at that hour takes it."""
+        hh = self.adults(l)
+        if not hh:
+            return []
+        key = (min(m.person.id for m in hh), date.total_days)
+        if key in self.rota:
+            return self.rota[key]
+        rng = self.world.rng
+        done = {m.person.id: len(self.walked_days(m, date.total_days)) / (0.6 + getattr(m, "pet_love", 0.5))
+                for m in hh}
+        out = []
+        for h in (rng.choice((6.5, 7, 7.5)), rng.choice((18, 19, 20.5))):
+            s = int(h * H)
+            free = [m for m in hh if m in self.world.lives and self._free(m, s, date)] or \
+                   [m for m in hh if m in self.world.lives]
+            if not free:
+                continue
+            m = min(free, key=lambda m: (done[m.person.id], m.person.id))
+            done[m.person.id] += 1
+            out.append((s, s + 3, m.person.id))
+        self.rota[key] = out
+        return out
+
+    @staticmethod
+    def _free(m, s, date):
+        j = m.job
+        if j is None or date.weekday_index not in j.days:
+            return True
+        return not (j.start - 6 <= s < j.end)
+
+    def walked_days(self, m, today):
+        """The days in the last two weeks this person walked the dog."""
+        return [d for d in getattr(m, "walks", []) if today - d < 14]
+
+    def walked(self, l):
+        today = self.world.now.total_days
+        l.walks = self.walked_days(l, today) + [today]
 
     def adopt(self, l, kind, born=None, quiet=False, how=""):
         w, rng = self.world, self.world.rng
@@ -130,28 +174,51 @@ class Pets:
             a = f"{age:.0f} years" if age >= 1 else "young"
             state = " - ill" if pt.ill_since is not None else " - hungry" if pt.hungry_days else ""
             bits.append(f"{pt.name} ({pt.kind}, {a}{state})")
-        food = getattr(l, "pet_food", 0)
-        return "Pets: " + ", ".join(bits) + f"; food for {food:.0f} days"
+        food = self.food(l)
+        out = "Pets: " + ", ".join(bits) + f"; food for {food:.0f} days"
+        hh = self.adults(l)
+        if self.dogs(l) and len(hh) > 1:
+            today = self.world.now.total_days
+            out += " · walks (2 weeks): " + ", ".join(f"{m.person.first_name} {len(self.walked_days(m, today))}"
+                                                      for m in hh)
+        return out
+
+    def short(self, l):
+        """For the People page: 'dog Rex, cat Pus'."""
+        return ", ".join(f"{pt.kind} {pt.name}" for pt in self.of(l))
+
+    def share(self, l, cost, what, place):
+        """The other adults pay the one who paid their share of a pet bill."""
+        hh = [m for m in self.adults(l) if m is not l]
+        if not hh:
+            return
+        part = cost / (len(hh) + 1)
+        for m in hh:
+            q = m.person
+            if q.money + q.savings < part:
+                continue
+            if q.money < part:
+                q.save(-(part - q.money))
+            q.spend(part, f"Share of {what} (paid by {l.person.first_name})", place.name, kind="pets")
+            l.person.receive(part, f"{q.first_name}'s share of {what}", place.name, kind="pets")
 
     # ---- for the planner ----
 
     def walks(self, life, date):
         """Dog walks today: [(start, end, park)]."""
-        if life.role == "visitor" or not self.walker(life):
+        if life.role == "visitor" or not self.dogs(life):
             return []
         park = life.favourite["park"]
-        rng = self.world.rng
-        out = []
-        for h in (rng.choice((6.5, 7, 7.5)), rng.choice((18, 19, 20.5))):
-            s = int(h * H)
-            out.append((s, s + 3, park))
-        return out
+        return [(s, e, park) for s, e, who in self._rota(life, date) if who == life.person.id]
 
     def needs_shop(self, life):
-        return self.of(life) and getattr(life, "pet_food", 0) < 4 and life.role != "visitor"
+        return self.of(life) and self.food(life) < 4 and life.role != "visitor"
 
     def needs_vet(self, life):
-        return any(pt.ill_since is not None for pt in self.of(life) if pt.owner == life.person.id)
+        """Someone in the household takes a sick pet (whoever plans it first; not twice)."""
+        if life.role == "visitor":
+            return False
+        return any(pt.ill_since is not None for pt in self.of(life))
 
     def wants_goldfish(self, life):
         return life.role != "visitor" and not self.of(life) and getattr(life, "pet_love", 0) > 0.5
@@ -163,13 +230,14 @@ class Pets:
         p = l.person
         pts = self.of(l)
         bought = []
-        if pts:
+        if pts and self.food(l) < 8:
             per_day = sum(FOOD[pt.kind] for pt in pts)
             days = 14
             cost = per_day * days
             if p.money > cost + 300 and w.economy.sale(place, cost, p, what=f"Pet food: {p.name}"):
                 p.spend(cost, f"Pet food ({days} days)", place.name)
                 l.pet_food = getattr(l, "pet_food", 0) + days
+                self.share(l, cost, "the pet food", place)
                 bought.append("pet food")
             for pt in pts:
                 item, price = ACCESSORIES[pt.kind]
@@ -201,6 +269,7 @@ class Pets:
                 p.save(-(cost - p.money))
             w.economy.sale(place, cost, p, what=f"Treatment for {pt.name}: {p.name}", stock=False)
             p.spend(cost, f"The vet for {pt.name}", place.name)
+            self.share(l, cost, f"the vet for {pt.name}", place)
             pt.ill_since = None
             pt.health = min(1.0, pt.health + 0.6)
             w.diary(l, f"Took {pt.name} to the vet ({cost} kr): back to health")
@@ -228,8 +297,8 @@ class Pets:
                     w.diary(friend, f"Fed {owner.person.first_name}'s {pt.kind} {pt.name}")
                 else:
                     pt.hungry_days += 1
-            elif getattr(keeper, "pet_food", 0) >= 1 or getattr(owner, "pet_food", 0) >= 1:
-                src = keeper if getattr(keeper, "pet_food", 0) >= 1 else owner
+            elif self.food(owner) >= 1:
+                src = max(hh, key=lambda m: (getattr(m, "pet_food", 0), -m.person.id))
                 src.pet_food -= 1 if pt.kind != "goldfish" else 0.1
                 pt.hungry_days = 0
             else:
@@ -262,11 +331,76 @@ class Pets:
             if pt.female and pt.kind != "goldfish" and 1 <= age <= 8 and today - pt.last_litter > 200 \
                     and rng.random() < 0.0008:
                 self._litter(pt, owner)
+        # Doing all the dog walks: a grumble now and then (Sundays)
+        if date.weekday_index == 6:
+            self._grumbles(today)
+        self.rota = {k: v for k, v in self.rota.items() if k[1] >= today - 1}
         # Pets cheer people up
         for l in w.lives:
             pts = [pt for pt in self.of(l) if pt.kind != "goldfish"]
             if pts:
                 l.person.change_mood(0.01 * min(2, len(pts)))
+
+    def _grumbles(self, today):
+        w = self.world
+        seen = set()
+        for l in w.lives:
+            hh = self.adults(l)
+            if len(hh) < 2:
+                continue
+            key = min(m.person.id for m in hh)
+            if key in seen or not self.dogs(l):
+                continue
+            seen.add(key)
+            counts = {m.person.id: len(self.walked_days(m, today)) for m in hh}
+            total = sum(counts.values())
+            for m in hh:
+                mine = counts[m.person.id]
+                if total >= 8 and mine >= 0.65 * total and m in w.lives:
+                    others = [o for o in hh if o is not m]
+                    m.person.change_mood(-0.05)
+                    for o in others:
+                        m.person.rel(o.person).nudge(-0.04)
+                    names = " and ".join(o.person.first_name for o in others)
+                    w.diary(m, f"Fed up: did {mine} of the {total} dog walks in two weeks (and {names}?)")
+                    w.log("pets", f"{m.person.name} grumbled that they do all the dog walks", [m.person.id])
+
+    # ---- households splitting up ----
+
+    def moved(self, life, left_behind, new_home):
+        """Someone moved out of a household: each pet goes with whoever loves it most (if pets
+        are allowed where they're going)."""
+        if not left_behind:
+            return
+        old_ids = {m.person.id for m in left_behind} | {life.person.id}
+        for pt in self.pets:
+            if pt.owner not in old_ids:
+                continue
+            ok = pt.kind != "dog" or dogs_allowed(new_home)
+            fondest = max(left_behind, key=lambda m: (getattr(m, "pet_love", 0), -m.person.id))
+            if ok and getattr(life, "pet_love", 0) > getattr(fondest, "pet_love", 0):
+                if pt.owner != life.person.id:
+                    self.world.log("pets", f"{life.person.name} took {pt.name} the {pt.kind} with them",
+                                   [life.person.id])
+                pt.owner = life.person.id
+                life.pet_food = max(getattr(life, "pet_food", 0), 5)
+            else:
+                pt.owner = fondest.person.id
+
+    def leaving(self, life):
+        """Someone leaves town: each of the household's pets goes with them if they love it
+        most, and otherwise stays with whoever at home loves it most."""
+        rest = [m for m in (life.household or []) if m is not life and m.role != "visitor"
+                and not getattr(m, "gone", False)]
+        ids = {life.person.id} | {m.person.id for m in rest}
+        fondest = max(rest, key=lambda m: (getattr(m, "pet_love", 0), -m.person.id), default=None)
+        for pt in list(self.pets):
+            if pt.owner not in ids:
+                continue
+            if fondest is None or getattr(life, "pet_love", 0) > getattr(fondest, "pet_love", 0):
+                self.pets.remove(pt)              # (goes with them)
+            else:
+                pt.owner = fondest.person.id
 
     def comfort(self, l):
         """A dog or cat makes loneliness hurt less (0.5 = half as much)."""

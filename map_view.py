@@ -888,6 +888,21 @@ class Viewer:
                     txt += " · repairs waiting"
                 for part in wrap(txt, self.f_small, PANEL_W - 30):
                     y = self._text(part, x, y, self.f_small, (40, 100, 60))
+            seen = set()
+            for l in residents:
+                key = id(l.household)
+                if key in seen:
+                    continue
+                seen.add(key)
+                pts = w.pets.of(l)
+                if pts:
+                    today = w.now.total_days
+                    names = " and ".join(m.person.first_name for m in w.pets.adults(l))
+                    txt = "Pets: " + ", ".join(
+                        f"{pt.name} ({pt.kind}, {pt.age(today):.0f} y{', ill' if pt.ill_since is not None else ''})"
+                        for pt in pts) + f" - {names}'s"
+                    for part in wrap(txt, self.f_small, PANEL_W - 30):
+                        y = self._text(part, x, y, self.f_small, (120, 80, 40))
             tag = w.ownership.home_tag
             home = [(l, self._short_doing(l, p) + tag(l)) for l in residents if l.loc is p]
             away = [(l, self._short_doing(l) + tag(l)) for l in residents if l.loc is not p]
