@@ -158,8 +158,8 @@ class LifeEvents:
             # Finding a job
             if l.role == "unemployed" and w.vacancies and rng.random() < 0.1:
                 self.take_job(l)
-            elif l.role == "worker" and p.mood < -0.25 and w.vacancies and rng.random() < 0.01 \
-                    and not l.job.owner:
+            elif l.role == "worker" and l.job is not None and p.mood < -0.25 and w.vacancies \
+                    and rng.random() < 0.01 and not l.job.owner:
                 old = l.job
                 if self.take_job(l):
                     w.vacancies.append(old)

@@ -441,7 +441,7 @@ PLACES = [
     ("Forest Edge", "Fern Cottages", "home", 20, 70, 6, "", None),
     ("Beach", "Dune Houses", "home", -95, 20, 6, "", None),
     # Families: a kindergarten, and the cemetery (with its chapel) on the hill
-    ("Lakeside", "Little Fjord Kindergarten", "kindergarten", 70, -60, 8, "", (32, 22)),
+    ("Lakeside", "Little Fjord Kindergarten", "kindergarten", 70, -60, 4, "", (32, 22)),
     ("Forest Edge", "Hilltop Cemetery", "cemetery", -35, -100, 0, "", (60, 36)),
 ]
 

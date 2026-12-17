@@ -104,7 +104,7 @@ class HospitalStay:
 
 def mortality(age):
     """Chance of dying within a year of age (old age and illness), roughly Norway's."""
-    return min(0.6, 0.0004 + 0.012 * math.exp(0.105 * (age - 70)))
+    return min(0.6, 0.0003 + 0.008 * math.exp(0.105 * (age - 70)))
 
 
 class Family:
@@ -303,7 +303,7 @@ class Family:
         """Hourly: accidents."""
         w, rng = self.world, self.world.rng
         for l in list(w.lives):
-            if l.role == "visitor" or rng.random() > 1 / (DAYS_PER_YEAR * 24 * 1100):
+            if l.role == "visitor" or rng.random() > 1 / (DAYS_PER_YEAR * 24 * 350):
                 continue
             b, loc = l.activity, l.loc
             if b is not None and b.kind == "work" and loc is not None and loc.kind in ("factory", "harbour", "quay"):
@@ -375,7 +375,7 @@ class Family:
                 continue
             money = sum(x.person.money + x.person.savings for x in a.household)
             ok = money > 20000 + 15000 * kids
-            chance = 0.009 * self.fertility(mum.person.age(date)) * want * (1.0 if ok else 0.3)
+            chance = 0.007 * self.fertility(mum.person.age(date)) * want * (1.0 if ok else 0.3)
             if len(women) == 2:
                 chance *= 0.5                          # (a donor first)
             if rng.random() < chance:
@@ -497,7 +497,7 @@ class Family:
             if p.id in self.adoptions or kids >= round(want * 2.5) or not 28 <= p.age(date) <= 52:
                 continue
             money = sum(x.person.money + x.person.savings for x in l.household)
-            if money > 40000 and rng.random() < 0.0015 * want:
+            if money > 40000 and rng.random() < 0.004 * want:
                 self.adoptions[p.id] = today + rng.randint(*ADOPTION_DAYS)
                 w.log("family", f"{p.name} applied to adopt a child", [p.id])
 
@@ -579,8 +579,7 @@ class Family:
                 if self.on_leave(l, date) and l.job is not None and date.weekday_index in l.job.days:
                     from economy import WAGE
                     pay = WAGE.get(l.job.title, 900)
-                    p.receive(pay, "Parental benefit", "Town Hall")
-                    pol._book("parental benefit", -pay)
+                    p.receive(pay, "Parental benefit (from the state)", "NAV")
                 continue
             a = p.age(date)
             parents = [m for m in l.household if m.role not in ("child", "visitor")]
@@ -590,8 +589,7 @@ class Family:
                 m.person.spend(CHILD_COST / len(payers), f"Child: food and clothes for {p.first_name}",
                                kind="children")
             if benefit_day and parents:
-                parents[0].person.receive(CHILD_BENEFIT, f"Child benefit for {p.first_name}", "Town Hall")
-                pol._book("child benefit", -CHILD_BENEFIT)
+                parents[0].person.receive(CHILD_BENEFIT, f"Child benefit for {p.first_name} (from the state)", "NAV")
                 if 1 <= a < 6:
                     m = parents[-1]
                     m.person.spend(KINDERGARTEN_FEE, f"Kindergarten fee for {p.first_name}",
@@ -702,9 +700,9 @@ class Family:
             if cond:
                 m *= {"a heart condition": 2.2, "diabetes": 1.6, "asthma": 1.2}.get(cond, 1.3)
             ill = getattr(p, "illness", None)
-            flu = ill is not None and "flu" in str(ill) and a >= 65
+            flu = ill is not None and "flu" in str(ill) and a >= 75
             if flu:
-                m *= 4
+                m *= 2
             if rng.random() < m / DAYS_PER_YEAR:
                 if flu:
                     cause = "complications from flu"

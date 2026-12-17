@@ -305,7 +305,8 @@ class Ownership:
             if buyer.job is None and seller is not None and seller.job is not None and seller.job.place is b.place:
                 buyer.job, seller.job = seller.job, None
                 seller.role = "retired" if seller.person.age(w.now) >= RETIRE_AGE else "unemployed"
-            buyer.role = "worker" if buyer.job is not None or buyer.role == "worker" else buyer.role
+            if buyer.job is None and buyer.role == "worker":
+                buyer.role = "unemployed"             # (then a job running the place they bought)
             self._make_owner(b, buyer)
             p.change_mood(0.2)
             who = p.name

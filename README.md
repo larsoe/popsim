@@ -681,11 +681,12 @@ really want a child, adopt (it takes 40-80 days). Babies are born at the Health 
 announced in the paper's new "Births and deaths" section.
 
 Children age 4 times faster than adults until 18 (`CHILD_SPEED` in people.py), so a childhood
-takes about 4.5 game years. Parental leave in turn (16 + 12 days, paid by the town), then Little
+takes about 4.5 game years. Parental leave in turn (16 + 12 days, paid by the state), then Little
 Fjord Kindergarten (1-5, at Lakeside; parents take turns with drop-off and pick-up), school at
 South School (6-17), a Saturday job for some teens, pocket money from 10. At 18 they finish
 school, look for work, and move out when they can. A child costs about 1 260 kr every 4 weeks
-plus the kindergarten fee (3 000); the town pays 1 766 kr child benefit per child every 4 weeks.
+plus the kindergarten fee (3 000, to the town, which runs the kindergarten); the state pays
+1 766 kr child benefit per child every 4 weeks.
 Children are kept out of romance, rumours, bars, neighbours' quarrels and break-ups; little ones
 play and draw at home instead of having conversations.
 

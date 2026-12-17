@@ -404,13 +404,13 @@ def guide(w):
                    f"they have. Two women can have one with a donor; two men, and singles who really want a "
                    f"child, adopt. Babies are born at the Health Centre.", []),
         ("Growing up", f"Children age {CHILD_SPEED} times faster than adults until 18. Parents take parental "
-                       f"leave in turn ({LEAVE_DAYS[0]} + {LEAVE_DAYS[1]} days, paid by the town); then Little "
+                       f"leave in turn ({LEAVE_DAYS[0]} + {LEAVE_DAYS[1]} days, paid by the state); then Little "
                        f"Fjord Kindergarten (1-5; parents take turns dropping off and picking up), school "
                        f"(6-17), a Saturday job for some teens; at 18 they finish school, look for work and "
                        f"move out when they can afford it. Children only make plans with other children, and "
                        f"never at a bar.", []),
         ("The cost", f"A child costs about {kr(CHILD_COST * 28)} every 4 weeks in food and clothes, plus "
-                     f"{kr(KINDERGARTEN_FEE)} for kindergarten; the town pays {kr(CHILD_BENEFIT)} child "
+                     f"{kr(KINDERGARTEN_FEE)} for kindergarten (to the town); the state pays {kr(CHILD_BENEFIT)} child "
                      f"benefit per child every 4 weeks.", []),
         ("Death", "Old age (the risk rises steeply after 70; most live to about 80-85), illness (long-term "
                   "conditions, flu in the old) and rare accidents. Seriously ill people go to the hospital "

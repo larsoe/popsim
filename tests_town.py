@@ -22,7 +22,7 @@ assert all(any(p.kind == "home" for p in town.places if p.stop == s) for s in to
 print(f"1. map: {len(town.stops)} stops, shared: {', '.join(shared)}; every stop has homes and is reachable")
 
 # 2. Plans cover the whole day, start and end with sleep at home, work on job days
-w = World(300, seed=3)
+w = World(400, seed=3)          # (the default town size)
 for l in w.lives:
     plan = l.plan
     assert plan[0].start == 0 and plan[-1].end == TICKS_PER_DAY
@@ -55,6 +55,7 @@ for _ in range(2 * TICKS_PER_DAY):
         assert all(l.loc is l.home or l.driving or l.block_at(18).kind == "work"
                    for l in w.lives), "someone is not home at 03:00"   # (night shifts aside)
 on_time = sum(1 for x in late if x <= 1) / len(late)
+print("on time", round(on_time, 3), "longest trip", stuck_max, "late", sorted(late)[-8:])
 assert on_time > 0.9 and stuck_max <= 20
 print(f"3. movement: {on_time:.0%} at work on time, longest trip {stuck_max * 10} min, "
       f"everyone home at 03:00")
