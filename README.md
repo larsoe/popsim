@@ -1,8 +1,12 @@
 # Population simulator
 
+Setup (Python 3.10 or newer; once per machine):
+
+    pip install -r requirements.txt   # Windows: py -m pip install -r requirements.txt
+                                      # (if pygame won't build on a very new Python: pip install pygame-ce numpy)
+
 Run:
 
-    pip install pygame
     python map_view.py                # watch the town live (400 people)
     python map_view.py --load         # continue the town saved in population.db
                                       # up/down: 8 speeds, 1 game hour = 3 s down to 6 min
