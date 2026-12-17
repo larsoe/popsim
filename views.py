@@ -476,7 +476,8 @@ class DiaryView:
         self.tabs = []
         x = 560
         mouse = pygame.mouse.get_pos()
-        for tab, label in (("diary", "Diary"), ("money", "Money"), ("statements", "Statements")):
+        for tab, label in (("diary", "Diary"), ("money", "Money"), ("statements", "Statements"),
+                           ("family", "Family")):
             r = pygame.Rect(x, 12, 70 if tab != "statements" else 92, 22)
             on = self.tab == tab
             pygame.draw.rect(screen, (70, 110, 190) if on else
@@ -491,6 +492,10 @@ class DiaryView:
         for r, tab in self.tabs:
             if r.collidepoint(pos):
                 self.tab, self.offset = tab, 0
+                return True
+        for r, life in getattr(self, "kin_boxes", []) if self.tab == "family" else []:
+            if r.collidepoint(pos):
+                self.pick = life
                 return True
         for r, week in getattr(self, "week_rows", []):
             if r.collidepoint(pos):
@@ -514,6 +519,10 @@ class DiaryView:
                 self._place(screen, self.place)
             if b is not None:
                 self._tabs(screen)
+            return
+        if selected is not None and self.tab == "family":
+            self._family(screen, selected)
+            self._tabs(screen)
             return
         if selected is not None and self.tab == "statements":
             self._statements(screen, "person", selected.person.id, selected.person.name)
@@ -552,6 +561,142 @@ class DiaryView:
     def category(self, what, kind):
         from statements import category
         return category(what, kind)
+
+    # ---- the family tree ----
+
+    def _family(self, screen, life):
+        w = self.world
+        F = w.family
+        p = life.person
+        now = w.now
+        screen.blit(self.f_mid.render(f"{p.name}: family", True, TEXT), (20, 12))
+        self.kin_boxes = []
+        BW, BH = 150, 40
+        boxes = {}                                    # person id -> rect centre (for lines)
+
+        def label(q):
+            if q is None:
+                return None
+            lines = [q.name]
+            if q.died is not None:
+                lines.append(f"† {q.died.date.split(',')[0]}, aged {q.age(q.died)}")
+            else:
+                l = w.everyone.get(getattr(q, "id", None))
+                where = "lives elsewhere" if l is None else ("moved away" if getattr(l, "gone", False)
+                                                              else "in hospital" if l.away is not None and
+                                                              hasattr(l.away, "hospital") else "")
+                lines.append(f"{q.age(now)}" + (f" · {where}" if where else ""))
+            return lines
+
+        def box(q, x, y, rel="", strong=False):
+            if q is None:
+                return
+            r = pygame.Rect(x, y, BW, BH)
+            dead = q.died is not None
+            l = w.by_id.get(getattr(q, "id", None))
+            fill = (235, 235, 235) if dead else (250, 244, 226) if l is None else (226, 236, 250)
+            if strong:
+                fill = (200, 220, 250)
+            pygame.draw.rect(screen, fill, r, border_radius=5)
+            pygame.draw.rect(screen, (150, 150, 165) if not strong else (70, 110, 190), r, 2 if strong else 1,
+                             border_radius=5)
+            name, sub = label(q)
+            col = (130, 130, 130) if dead else TEXT
+            t = self.f_small.render(name, True, col)
+            if t.get_width() > BW - 8:
+                t = self.f_small.render(q.first_name, True, col)
+            screen.blit(t, (x + 5, y + 4))
+            screen.blit(self.f_small.render(sub, True, DIM), (x + 5, y + 21))
+            if rel:
+                screen.blit(self.f_small.render(rel, True, (60, 60, 140)), (x + 2, y - 15))
+            boxes[q.id] = r
+            if l is not None and l is not life:
+                self.kin_boxes.append((r, l))
+
+        def line(a, b):
+            if a in boxes and b in boxes:
+                ra, rb = boxes[a], boxes[b]
+                pygame.draw.line(screen, (170, 170, 185), (ra.centerx, ra.bottom), (rb.centerx, rb.top), 2)
+
+        mother, father = F.anyone(p.mother), F.anyone(p.father)
+        cx = MAP_W // 2 - BW // 2
+        # Grandparents
+        y = 60
+        gp = []
+        for par in (father, mother):
+            for g in ((F.anyone(par.father), F.anyone(par.mother)) if par is not None else (None, None)):
+                gp.append(g)
+        for i, g in enumerate(gp):
+            box(g, 40 + i * (BW + 20) + (60 if i >= 2 else 0), y, "grandparent" if i in (0, 2) else "")
+        # Parents
+        y = 150
+        box(father, cx - BW - 40, y, "father" if p.father is not None else "")
+        box(mother, cx + BW + 40, y, "mother" if p.mother is not None else "")
+        if father is None and p.mother is not None and not p.adopted:
+            screen.blit(self.f_small.render("(a donor)", True, DIM), (cx - BW - 40, y + 12))
+        for par in (father, mother):
+            if par is not None:
+                for g in (par.father, par.mother):
+                    line(g, par.id)
+        # The person, brothers and sisters, partners
+        y = 250
+        box(p, cx, y, "adopted" if p.adopted else "", strong=True)
+        for par in (father, mother):
+            if par is not None:
+                line(par.id, p.id)
+        sibs = sorted(F.siblings_of(p), key=lambda q: q.born.ticks)
+        for i, s in enumerate(sibs[:2]):
+            box(s, cx - (i + 1) * (BW + 14), y, "sister" if s.sex == "Female" else "brother")
+        if len(sibs) > 2:
+            screen.blit(self.f_small.render(f"+{len(sibs) - 2} more brothers and sisters", True, DIM),
+                        (cx - 2 * (BW + 14), y + BH + 4))
+        partners = []
+        for pid, r in p.relations.items():
+            if r.role in ("partner", "dating", "late partner", "ex"):
+                q = F.anyone(pid)
+                if q is not None:
+                    shared = any(c.mother == pid or c.father == pid for c in F.children_of(p.id))
+                    if r.role != "ex" or shared or len(partners) < 3:
+                        partners.append((0 if r.role in ("partner", "dating") else 1 if r.role == "late partner"
+                                         else 2, q, {"partner": "partner", "dating": "dating",
+                                                     "late partner": "late partner", "ex": "former partner"}[r.role]))
+        partners.sort(key=lambda t: (t[0], t[1].born.ticks))
+        for i, (_, q, rel) in enumerate(partners[:2]):
+            box(q, cx + (i + 1) * (BW + 14), y, rel)
+        # Children and grandchildren
+        kids = F.children_of(p.id)
+        y = 360
+        n = len(kids)
+        start = MAP_W // 2 - (n * (BW + 14) - 14) // 2
+        for i, c in enumerate(kids[:6]):
+            other = c.father if c.mother == p.id else c.mother
+            o = F.anyone(other)
+            rel = ("daughter" if c.sex == "Female" else "son") + (" (adopted)" if c.adopted else "")
+            box(c, start + i * (BW + 14), y, rel)
+            line(p.id, c.id)
+            if o is not None and o.id in boxes:
+                line(o.id, c.id)
+        y = 470
+        grand = [(c, g) for c in kids for g in F.children_of(c.id)]
+        start = MAP_W // 2 - (min(6, len(grand)) * (BW + 14) - 14) // 2
+        for i, (c, g) in enumerate(grand[:6]):
+            box(g, start + i * (BW + 14), y, "grandchild" if i == 0 else "")
+            line(c.id, g.id)
+        if not kids:
+            screen.blit(self.f_small.render("No children", True, DIM), (cx + 20, y - 100))
+        # The key
+        y = 560
+        for fill, txt in (((226, 236, 250), "in town (click to open)"), ((250, 244, 226), "lives elsewhere"),
+                          ((235, 235, 235), "† died")):
+            pygame.draw.rect(screen, fill, (20, y, 18, 12), border_radius=3)
+            screen.blit(self.f_small.render(txt, True, DIM), (44, y - 2))
+            y += 18
+        if p.pregnant is not None:
+            screen.blit(self.f_small.render(f"Expecting a baby in {p.pregnant - now.total_days} days", True,
+                                            (60, 60, 140)), (20, y + 6))
+        if p.died is not None:
+            screen.blit(self.f.render(f"† Died {p.died.date}, aged {p.age(p.died)} ({p.death_cause})", True,
+                                      (110, 110, 110)), (20, y + 24))
 
     # ---- weekly bank statements (read back from the statements file) ----
 
@@ -741,6 +886,18 @@ class DiaryView:
 
     def _place(self, screen, place):
         w = self.world
+        if place.kind == "cemetery":
+            graves = sorted(w.family.graves, key=lambda g: -g.day)
+            screen.blit(self.f_mid.render(f"{place.name}: {len(graves)} graves", True, TEXT), (20, 12))
+            y = 50
+            for g in graves[:40]:
+                screen.blit(self.f_small.render(f"† {g.name}", True, TEXT), (20, y))
+                screen.blit(self.f_small.render(f"{g.born.split(', ')[-1]} - {g.died}  ·  {g.cause}", True, DIM),
+                            (260, y))
+                y += 18
+            if not graves:
+                screen.blit(self.f.render("No one has been buried here yet.", True, DIM), (20, y))
+            return
         b = w.economy.of(place)
         if b is None or b.public:
             title = f"{place.name}: the week"

@@ -41,6 +41,7 @@ JOB_TYPES = {
     "university":  ("lecturer",           [(9, 17)],           "weekdays"),
     "clinic":      ("nurse",              [(7, 15), (15, 23)], "rota7"),
     "school":      ("teacher",            [(8, 15)],           "weekdays"),
+    "kindergarten": ("kindergarten teacher", [(7, 15), (9, 17)], "weekdays"),
     "grocery":     ("shop assistant",     [(7, 15), (14, 22)], "rota7"),
     "bookshop":    ("bookseller",         [(9, 17), (12, 20)], "rota6"),
     "record_shop": ("record store clerk", [(9, 17), (12, 20)], "rota6"),
@@ -186,6 +187,11 @@ class Block:
         return f"{self.start // H:02d}:{self.start % H * 10:02d}"
 
 
+def people_now():
+    from people import CLOCK
+    return CLOCK["now"]
+
+
 @dataclass(eq=False)
 class Life:
     person: object
@@ -264,6 +270,13 @@ class Life:
             if self.job.owner:
                 return f"owner of {self.job.place.name} ({self.job.hours()})"
             return f"{self.job.title} at {self.job.place.name} ({self.job.hours()})"
+        if self.role == "child":
+            a = self.person.age(people_now())
+            return "baby" if a < 1 else "at kindergarten" if a < 6 else f"at school (year {a - 5})"
+        if getattr(self, "leave_until", -1) >= people_now().total_days:
+            return f"on parental leave" + (f" from {self.job.place.name}" if self.job else "")
+        if self.away is not None and hasattr(self.away, "hospital"):
+            return "in hospital"
         return {"student": "student at the University", "retired": "retired",
                 "unemployed": "between jobs"}.get(self.role, self.role)
 
@@ -429,7 +442,20 @@ class Planner:
                 cands.append((0.8, Block(s, s + 4, "doctor", clinic, f"At {clinic.name} ({why})")))
             if world.health.staying_home(life, date):
                 return [b for _, b in cands]      # ill: home all day (apart from the doctor)
+            fam = world.family
+            fb = fam.funeral_block(life, date)
+            if life.role == "child":              # kindergarten or school (not on a funeral day)
+                if fb is not None:
+                    return [b for _, b in cands] + [fb]
+                return sorted([b for _, b in cands] + fam.child_blocks(life, date), key=lambda b: b.start)
+            if fb is not None:
+                cands.append((-0.5, fb))         # (time off work for a funeral)
+            for b in fam.parent_blocks(life, date):
+                cands.append((0.2, b))
         job = life.job if life.role == "worker" else None
+        if world is not None and job is not None and (world.family.on_leave(life, date) or (
+                life.person.pregnant is not None and life.person.pregnant - date.total_days <= 2)):
+            job = None                                # parental leave (or about to give birth)
         if world is not None and world.boat.booked_today(life, date):
             quay = world.boat.quay
             cands.append((-1, Block(17 * H, 18 * H, "boat", quay, "Catching the weekend boat")))
@@ -641,6 +667,13 @@ class Planner:
 
     def _home_leisure(self, life):
         """Decide what they do at home, from their taste."""
+        if life.role == "child":
+            w = getattr(self, "world", None)
+            a = life.person.age(w.now) if w is not None else 10
+            if a < 1:
+                return {"consume": None}, "Sleeping and feeding (a baby)"
+            if a < 8:
+                return {"consume": None}, self.rng.choice(("Playing at home", "Playing at home", "Drawing at home"))
         att = life.person.attitude
         kinds = ["book", "film", "song", None]
         weights = [ATT_FACTOR[att["book"]] * 3, ATT_FACTOR[att["film"]] * 2.5,
@@ -730,6 +763,19 @@ class Planner:
         hl = getattr(getattr(self, "world", None), "health", None)
         if hl is not None and hl.staying_home(life, date):
             return []
+        fam = getattr(getattr(self, "world", None), "family", None)
+        if fam is not None and life.role == "child":
+            return fam.child_options(life, self._raw_adult_options(life, date, t, avail, used))
+        opts = self._raw_adult_options(life, date, t, avail, used)
+        if fam is not None:
+            g = fam.grave_option(life)
+            cem = g[1] if g else None
+            if g is not None and "grave" not in used and self._open_for(cem, date, t + 2, 4):
+                opts.append((g[0], "grave", cem, 4, {}, g[2]))
+        return opts
+
+    def _raw_adult_options(self, life, date, t, avail, used):
+        p, town, rng = life.person, self.town, self.rng
         opts = []
         home = life.home
         hour = t / H

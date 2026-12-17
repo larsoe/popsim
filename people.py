@@ -32,6 +32,8 @@ from dataclasses import dataclass, field
 from collections import Counter, deque
 
 from gametime import GameTime, DAYS_PER_YEAR, TICKS_PER_DAY, age_in_years
+
+CHILD_SPEED = 4               # children age this much faster than adults, until 18
 from catalog import DATA_DIR, KINDS, CATEGORY_TOPICS, CATEGORY_OF
 
 # The time stamp for money records (set by the World every step)
@@ -133,6 +135,16 @@ class Person:
     checkup_day: int = 0
     reputation: float = 0.5                            # 0..1, what the town says about them (gossip.py)
     photos: list = field(default_factory=list)         # their best photos: [(quality 0-10, title, day)]
+    # Family (family.py): ids of people in town or of relatives elsewhere (family.Kin)
+    mother: int = None
+    father: int = None                                 # (None: unknown, or a donor)
+    adopted: bool = False
+    fast: bool = False                                 # born in town: ages 4x until 18
+    wants_kids: float = 0.5                            # 0..1
+    pregnant: int = None                               # due day
+    died: object = None                                # GameTime of death
+    death_cause: str = ""
+    grief: dict = field(default_factory=dict)          # person id -> day the worst grief eases
     ledger: deque = field(default_factory=lambda: deque(maxlen=LEDGER_SIZE))
     # ^ every payment: (GameTime, kr (+ in, - out), what, where, kind) - kind "transfer" for savings
     skill: dict = field(default_factory=dict)          # work id -> 0..10 (games, activities)
@@ -159,6 +171,14 @@ class Person:
         return f"{self.first_name} {self.last_name}"
 
     def age(self, now):
+        if self.died is not None:
+            now = self.died
+        if self.fast:                                  # (childhood runs 4x faster: family.py)
+            d = now.total_days - self.born.total_days
+            y = d * CHILD_SPEED / DAYS_PER_YEAR
+            if y < 18:
+                return max(0, int(y))
+            return 18 + int((d - 18 * DAYS_PER_YEAR / CHILD_SPEED) / DAYS_PER_YEAR)
         return age_in_years(self.born, now)
 
     def interest(self, topic):

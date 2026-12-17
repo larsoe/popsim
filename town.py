@@ -112,6 +112,8 @@ OPENING = {
     "community":   (9, 22, ALL_WEEK),
     "photoshop":   (9, 18, MON_SAT),
     "campsite":    (0, 24, ALL_WEEK),
+    "kindergarten": (7, 17, MON_FRI),
+    "cemetery":    (7, 21, ALL_WEEK),
 }
 
 # Public holidays (total days, filled in by the events calendar): these places
@@ -156,6 +158,8 @@ PLACE_INFO = {
     "photoshop":   ("Photo shop",       (150, 150, 170)),
     "campsite":    ("Campsite",         (150, 170, 100)),
     "nature":      ("Nature",           (110, 170, 110)),
+    "kindergarten": ("Kindergarten",    (240, 190, 120)),
+    "cemetery":    ("Cemetery",         (160, 175, 160)),
 }
 
 
@@ -436,6 +440,9 @@ PLACES = [
     ("University", "Campus Court", "home", 80, 55, 12, "", (32, 20)),
     ("Forest Edge", "Fern Cottages", "home", 20, 70, 6, "", None),
     ("Beach", "Dune Houses", "home", -95, 20, 6, "", None),
+    # Families: a kindergarten, and the cemetery (with its chapel) on the hill
+    ("Lakeside", "Little Fjord Kindergarten", "kindergarten", 70, -60, 8, "", (32, 22)),
+    ("Forest Edge", "Hilltop Cemetery", "cemetery", -35, -100, 0, "", (60, 36)),
 ]
 
 

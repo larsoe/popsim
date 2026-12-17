@@ -205,6 +205,19 @@ class Newspaper:
             elif kind == "health":
                 if "joined" not in text:
                     add("Health", text, ids)
+            elif kind == "family":
+                if " died" in text:
+                    add("Births and deaths", "† " + text, ids)
+                    stories.append((7, f"{text.split(' died')[0]} has died", text, ids))
+                elif "had a baby" in text or "adopted" in text:
+                    add("Births and deaths", text, ids)
+                    stories.append((4, f"A new baby for {text.split(' had')[0].split(' adopted')[0]}", text, ids))
+                elif "funeral of" in text or "buried" in text:
+                    add("Births and deaths", text, ids)
+                elif "expecting" in text:
+                    add("Town talk", text, ids)
+                elif "inherited" in text or "turned 18" in text or "moved out of home" in text:
+                    add("Comings and goings", text, ids)
             elif kind == "pets":
                 if "had" in text and ("puppies" in text or "kittens" in text):
                     add("Pets", text, ids)
@@ -408,7 +421,7 @@ class Newspaper:
             add("What's on", "At the cinema: " + ", ".join(f.short_title for f in w.showing))
 
         self._stats = Counter(w.stats)
-        order = ["Politics", "Town talk", "Faith", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
+        order = ["Births and deaths", "Politics", "Town talk", "Faith", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
                  "Homes for sale", "Homes and rent", "Arts", "Health", "Gardens", "Pets", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
                  "Visitors", "Weather", "What's on"]
         for title in order:

@@ -128,7 +128,10 @@ class Gossip:
             p = l.person
             if l.role == "visitor" or p.agreeableness > 0.35 or rng.random() > 0.01 * (1 - p.agreeableness):
                 continue
-            foes = [pid for pid, r in p.relations.items() if r.warmth < -0.2 and pid in w.by_id]
+            if l.role == "child":
+                continue
+            foes = [pid for pid, r in p.relations.items() if r.warmth < -0.2 and pid in w.by_id
+                    and w.by_id[pid].role != "child"]
             if foes and rng.random() < 0.7:
                 target = rng.choice(sorted(foes))
                 what, tone = rng.choice(MADE_UP)

@@ -57,7 +57,7 @@ HOME_COL = (40, 110, 220)
 WORK_COL = (40, 160, 60)
 
 # Buttons in the bar: (label, action). None = a gap between groups.
-VERSION = "2026-12-16 s (400 people, statements, household pets, orientation)"
+VERSION = "2026-12-17 t (families, children, death, cemetery, family trees)"
 
 BUTTONS = [("Map", "map"), ("Network", "network"), ("Charts", "charts"), ("Businesses", "business"),
            ("Diary", "diary"), ("Paper", "paper"), ("People", "people"), ("Guide", "guide"),
@@ -1107,7 +1107,7 @@ class Viewer:
         hh = [m.person.first_name for m in l.household if m is not l]
         y = self._text(f"Lives at {l.home.name}, {l.home.street}" + (f" with {', '.join(hh)}" if hh else " alone"),
                        x, y, self.f_small, DIM)
-        if l.home.kind == "home" and l.role != "visitor" and not w.market.owns(l):
+        if l.home.kind == "home" and l.role not in ("visitor", "child") and not w.market.owns(l):
             share = w.housing.share(l)
             let = w.market.rental_of(l.household or [l])
             if let is not None:
@@ -1377,6 +1377,10 @@ class Viewer:
             self.views["guide"].hit(pos)
             return
         if self.mode == "diary" and self.views["diary"].hit(pos):
+            pick = getattr(self.views["diary"], "pick", None)
+            if pick is not None:                      # (a relative clicked in the family tree)
+                self.sel = ("person", pick)
+                self.views["diary"].pick = None
             return
         if self.mode == "people":
             life = self.views["people"].hit(pos)

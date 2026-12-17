@@ -26,6 +26,7 @@ WAGE = {   # kr per shift; jobs that need a qualification pay more (see educatio
     "waiter": 950, "cook": 1150, "garden centre assistant": 1000,
     "pet shop assistant": 950, "vet": 1800, "fitness instructor": 1100, "caretaker": 950,
     "photo shop assistant": 950,
+    "kindergarten teacher": 1000,
     "boat crew": 3900,          # the whole weekend (Friday to Sunday)
 }
 DAILY_INCOME = {"student": 550, "retired": 800, "unemployed": 600}   # kr per day

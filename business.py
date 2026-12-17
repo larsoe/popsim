@@ -64,7 +64,8 @@ PRODUCERS = {
     "harbour": (1.55, 0.25, 900),
     "office":  (1.45, 0.05, 1100),
 }
-PUBLIC = {"townhall", "university", "clinic", "school", "library", "depot", "stadium", "worship", "community"}
+PUBLIC = {"townhall", "university", "clinic", "school", "library", "depot", "stadium", "worship", "community",
+          "kindergarten"}
 
 # Walk-in trade by season
 SEASON = {

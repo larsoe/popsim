@@ -670,6 +670,39 @@ keep only the last two weeks of payments. Loading an earlier save rolls the file
 week; a new town starts a fresh file. Statements are only written when the town runs in the
 viewer.
 
+## Families, children and death
+
+Some people start with relatives in town (parents and grown-up children, brothers and sisters);
+everyone has family elsewhere (parents, grandparents, brothers and sisters: not simulated, some
+long dead). A man and a woman living together can have a baby: she is pregnant for 21 days, and
+how likely it is depends on her age, how much they both want children, money and how many they
+have (and not with a toddler at home). Two women have one with a donor; two men, and singles who
+really want a child, adopt (it takes 40-80 days). Babies are born at the Health Centre and
+announced in the paper's new "Births and deaths" section.
+
+Children age 4 times faster than adults until 18 (`CHILD_SPEED` in people.py), so a childhood
+takes about 4.5 game years. Parental leave in turn (16 + 12 days, paid by the town), then Little
+Fjord Kindergarten (1-5, at Lakeside; parents take turns with drop-off and pick-up), school at
+South School (6-17), a Saturday job for some teens, pocket money from 10. At 18 they finish
+school, look for work, and move out when they can. A child costs about 1 260 kr every 4 weeks
+plus the kindergarten fee (3 000); the town pays 1 766 kr child benefit per child every 4 weeks.
+Children are kept out of romance, rumours, bars, neighbours' quarrels and break-ups; little ones
+play and draw at home instead of having conversations.
+
+People die of old age (the risk rises steeply after 70; life expectancy around 83), illness
+(conditions, flu in the old: often after a hospital stay outside town) and rare accidents (at
+work at the factory or harbour, climbing, at sea, on the road). The funeral is a few days later
+at their house of worship, or the chapel at **Hilltop Cemetery** (by Forest Edge), and they're
+buried there; family and friends grieve for a while and visit the grave. Money goes to the
+partner, then the children (or relatives elsewhere); homes and businesses are inherited (or
+sold); loans are written off; a child who loses their only parent at home moves to the other
+parent or a relative.
+
+Every person's diary has a **Family** tab: a tree with grandparents, parents, brothers and
+sisters, partners (and former partners), children and grandchildren; relatives elsewhere and
+the dead (†, with dates) are shown too, and relatives in town can be clicked. Clicking the
+cemetery lists its graves.
+
 ## Tuning knobs
 
 - `town.py`: `STOPS`, `LINES`, `PLACES` (the map), `OPENING`, `BUS_EVERY`, `WALK_PX_PER_TICK`,

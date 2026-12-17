@@ -102,7 +102,8 @@ class Pets:
 
     def adults(self, l):
         """The household's grown-ups in town (who share the pets)."""
-        return [m for m in (l.household or [l]) if m.role != "visitor" and not getattr(m, "gone", False)]
+        return [m for m in (l.household or [l]) if m.role not in ("visitor", "child")
+                and not getattr(m, "gone", False)]
 
     def food(self, l):
         """Days of pet food in the home (the household's shared stock)."""

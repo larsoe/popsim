@@ -174,6 +174,15 @@ class Social:
         """Host invites people. Returns the appointment (with those who said yes) or None."""
         w, town, cat = self.world, self.world.town, self.world.catalog
         data = dict(data or {})
+        # Children only make plans with children (and never at a bar); adults with adults
+        if host.role == "child":
+            if kind == "bar" or (data.get("place") is not None and data["place"].kind == "bar"):
+                return None
+            candidates = [c for c in candidates if c.role == "child"]
+        else:
+            candidates = [c for c in candidates if c.role != "child"]
+        if not candidates:
+            return None
         p = host.person
         activity = cat.works[data["activity"]] if "activity" in data else None
         if kind == "cafe":
@@ -565,7 +574,8 @@ class Social:
     def romance(self):
         """Daily: new couples, moving in, break-ups."""
         w, rng = self.world, self.rng
-        single = {l.person.id for l in w.lives if not self.partner_of(l)}
+        single = {l.person.id for l in w.lives if not self.partner_of(l) and l.role != "child"
+                  and l.person.age(w.now) >= 18}            # (never children)
         seen = set()
         for l in w.lives:
             p = l.person
@@ -670,7 +680,8 @@ class Social:
         for x, y, ryx in ((pa, pb, rba), (pb, pa, rab)):
             rival = max((pid for pid, rr in x.relations.items()
                          if rr.warmth > 0.65 and rr.meetings >= 5 and rr.role == "" and pid != y.id
-                         and pid in w.by_id and w.by_id[pid].person.sex in x.attraction),
+                         and pid in w.by_id and w.by_id[pid].person.sex in x.attraction
+                         and w.by_id[pid].role != "child"),
                         key=lambda pid: x.relations[pid].warmth, default=None)
             if rival is None:
                 continue

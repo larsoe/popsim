@@ -74,6 +74,7 @@ from community import Community
 from classes import Classes
 from ownership import Ownership
 from statements import Statements
+from family import Family
 import routine as routine_mod
 
 # News that goes into the diary of a business it mentions (chit-chat and
@@ -197,6 +198,7 @@ class World:
         self.classes = Classes(self)
         self.ownership = Ownership(self)
         self.statements = Statements(self)
+        self.family = Family(self)
         self._new_day()
 
     # ---- helpers ----
@@ -256,6 +258,8 @@ class World:
         self.by_id[life.person.id] = life
         self.everyone[life.person.id] = life
         self.people.append(life.person)
+        if hasattr(self, "family") and life.role != "visitor":
+            self.family.give_kin(life)
 
     def remove_life(self, life):
         if hasattr(self, "pets"):
@@ -324,6 +328,8 @@ class World:
         self.food.tick()
         self.garden.tick()
         self.health.tick()
+        if self.now.tick_of_day % 6 == 0:
+            self.family.tick()                    # (accidents)
         self.community.tick()
         self.visitors.tick()
         self._game_nights()
@@ -364,7 +370,8 @@ class World:
             if income:
                 p.receive(income, {"student": "Student grant", "retired": "Pension",
                                    "unemployed": "Unemployment benefit"}.get(l.role, "Income"))
-            p.spend(COST_OF_LIVING, "Bills (power, phone, insurance)", kind="bills")
+            if l.role != "child":                 # (children's costs: family.py)
+                p.spend(COST_OF_LIVING, "Bills (power, phone, insurance)", kind="bills")
             # (food is bought and eaten for real: see food.py)
             # Loneliness: no good company for three days drags the mood down
             if self.tick - l.last_social > 3 * TICKS_PER_DAY:
@@ -376,6 +383,7 @@ class World:
         self.health.daily(date)
         self.market.daily(date)
         self.ownership.daily(date)
+        self.family.daily(date)
         self.market.landlords_daily(date)
         self.gossip.daily(date)
         if date.day == 1 or not self.classes.courses and date.total_days == self.politics.start_day:
@@ -1393,6 +1401,15 @@ class World:
         if b.kind == "christmas":
             p.change_mood(0.05)
             return
+        if b.kind == "funeral":
+            self.family.at_funeral(l, b.data["funeral"])
+            return
+        if b.kind == "teenwork":
+            self.family.teen_work_done(l)
+            return
+        if b.kind == "grave":
+            l.person.change_mood(0.05)
+            return
         if b.kind == "viewing":
             self.market.at_viewing(l, b.place)
             return
@@ -1516,6 +1533,8 @@ class World:
 
     def _at_home(self, l, kind):
         p, rng = l.person, self.rng
+        if l.role == "child" and p.age(self.now) < 8:
+            return                                # (playing, not reading novels)
         if kind == "song":
             for _ in range(self.SONGS_PER_SESSION):
                 w = self._pick_at_home(p, "song")
@@ -1744,6 +1763,8 @@ class World:
 
     def _talk(self, a, b, where):
         pa, pb = a.person, b.person
+        if (a.role == "child" and pa.age(self.now) < 6) or (b.role == "child" and pb.age(self.now) < 6):
+            return                                # (little ones don't have conversations)
         before = (pa.rel(pb).label, pb.rel(pa).label)
         people = {pid: l.person for pid, l in self.by_id.items()}
         res = Conversation(pa, pb, self.catalog, self.now, place=where, rng=self.rng,
@@ -1823,5 +1844,7 @@ class World:
                 "team_bus": "travel", "vote": "social", "service": "social",
                 "restaurant": "social", "dinner": "social", "garden": "shopping",
                 "petshop": "shopping", "vet": "shopping", "dogwalk": "outdoor", "gym": "outdoor",
+                "school": "work", "kindergarten": "work", "teenwork": "work", "dropoff": "travel",
+                "funeral": "culture", "grave": "outdoor",
                 "doctor": "shopping", "viewing": "shopping", "christmas": "home", "class": "outdoor",
                 "photoshop": "shopping", "club_photo": "social", "exhibition": "culture"}.get(k, "home")

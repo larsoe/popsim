@@ -111,7 +111,7 @@ class LifeEvents:
         sides = {pa.id: [], pb.id: []}
         for f in w.lives:
             q = f.person
-            if f in (a, b):
+            if f in (a, b) or f.role == "child":
                 continue
             ra, rb = q.relations.get(pa.id), q.relations.get(pb.id)
             if not ra or not rb or ra.warmth < 0.3 or rb.warmth < 0.3:
@@ -142,7 +142,8 @@ class LifeEvents:
             p = l.person
             age = p.age(date)
             # Birthdays
-            if p.born.day_of_year == date.day_of_year and p.born.total_days != today:
+            if p.born.day_of_year == date.day_of_year and p.born.total_days != today \
+                    and not (p.fast and age < 19):    # (children's birthdays: family.py)
                 w.log("life", f"{p.name} turned {age}", [p.id])
                 p.change_mood(0.1)
                 if l.role == "worker" and age >= 67:
@@ -150,7 +151,7 @@ class LifeEvents:
                 friends = sorted((w.by_id[pid] for pid, r in p.relations.items()
                                   if r.warmth > 0.3 and r.meetings and pid in w.by_id),
                                  key=lambda o: -p.rel(o.person).warmth)
-                if p.extraversion > 0.35 and len(friends) >= 2:
+                if p.extraversion > 0.35 and len(friends) >= 2 and l.role != "child":
                     place = l.favourite["bar"] if p.extraversion > 0.65 else l.home
                     w.social.invite(l, friends[:8], "party", today, reason="birthday",
                                     max_guests=6, data={"place": place})

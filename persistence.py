@@ -115,7 +115,7 @@ def load(path="population.db"):
         raise ValueError(f"{path} holds a town saved before politics and religion; start a new town instead")
     if not hasattr(world, "food") or not hasattr(world, "garden"):
         raise ValueError(f"{path} holds a town saved before meals and the garden centre; start a new town instead")
-    if not hasattr(world, "ownership") or not hasattr(world, "statements"):
+    if not hasattr(world, "ownership") or not hasattr(world, "statements") or not hasattr(world, "family"):
         raise ValueError(f"{path} holds a town saved before business owners and landlords; start a new town instead")
     import people
     import routine

@@ -72,7 +72,7 @@ class Housing:
 
     def share(self, life):
         """This person's part of the weekly rent."""
-        n = len([m for m in life.household if m.role != "visitor"]) or 1
+        n = len([m for m in life.household if m.role not in ("visitor", "child")]) or 1
         return self.rent_of(life.home) / n
 
     def weekly_income(self, life):

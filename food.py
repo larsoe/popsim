@@ -140,6 +140,9 @@ class Food:
         mealtime = any(a <= tod < b for a, b in MEALTIMES)
         for l in w.lives:
             p = l.person
+            if l.role == "child":                     # (fed at home, kindergarten and school)
+                p.hunger = 0.1
+                continue
             b = l.activity
             asleep = b is not None and b.kind == "sleep" and l.loc is l.home
             p.hunger = min(1.0, p.hunger + (0.003 if asleep else 0.013))

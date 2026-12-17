@@ -391,6 +391,38 @@ def guide(w):
         ("Away?", "When the whole household is away, a friend in town feeds the pets.", []),
     ]))
 
+    # ---- Families ----
+    from family import (PREGNANCY_DAYS, CHILD_COST, KINDERGARTEN_FEE, CHILD_BENEFIT, LEAVE_DAYS)
+    from people import CHILD_SPEED
+    F = w.family
+    kids = [l for l in w.lives if l.role == "child"]
+    out.append(("Families", [
+        (None, f"{len(kids)} children live in town; {w.stats['births']} babies born and {w.stats['deaths']} "
+               f"deaths so far. Hilltop Cemetery has {len(F.graves)} graves.", []),
+        ("Babies", f"A man and a woman living together can have a baby (she is pregnant for {PREGNANCY_DAYS} "
+                   f"days); how likely depends on her age, how much they want children, money, and how many "
+                   f"they have. Two women can have one with a donor; two men, and singles who really want a "
+                   f"child, adopt. Babies are born at the Health Centre.", []),
+        ("Growing up", f"Children age {CHILD_SPEED} times faster than adults until 18. Parents take parental "
+                       f"leave in turn ({LEAVE_DAYS[0]} + {LEAVE_DAYS[1]} days, paid by the town); then Little "
+                       f"Fjord Kindergarten (1-5; parents take turns dropping off and picking up), school "
+                       f"(6-17), a Saturday job for some teens; at 18 they finish school, look for work and "
+                       f"move out when they can afford it. Children only make plans with other children, and "
+                       f"never at a bar.", []),
+        ("The cost", f"A child costs about {kr(CHILD_COST * 28)} every 4 weeks in food and clothes, plus "
+                     f"{kr(KINDERGARTEN_FEE)} for kindergarten; the town pays {kr(CHILD_BENEFIT)} child "
+                     f"benefit per child every 4 weeks.", []),
+        ("Death", "Old age (the risk rises steeply after 70; most live to about 80-85), illness (long-term "
+                  "conditions, flu in the old) and rare accidents. Seriously ill people go to the hospital "
+                  "outside town first; some come home. A funeral follows a few days later (at their house of "
+                  "worship, or the chapel at Hilltop Cemetery), family and friends grieve and visit the grave. "
+                  "Money, homes and businesses go to the partner, then the children; otherwise to relatives "
+                  "elsewhere.", []),
+        ("Family trees", "Everyone has a family tree (the Family tab of the diary): grandparents, parents, "
+                         "brothers and sisters, partners (and former ones), children and grandchildren, with "
+                         "relatives elsewhere and the dead. Click a relative in town to open them.", []),
+    ]))
+
     # ---- Bank statements ----
     out.append(("Bank statements", [
         (None, "Every Sunday night each person and each business gets a statement for the week: "

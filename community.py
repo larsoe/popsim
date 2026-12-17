@@ -41,11 +41,12 @@ class Community:
         self.presents = []            # (giver id, recipient id, work id or "flowers")
 
     def neighbours(self, l):
-        if l.home.kind != "home" or l.role == "visitor":
+        if l.home.kind != "home" or l.role in ("visitor", "child"):
             return []
         places = self.near.get(l.home.id, [l.home])
         mine = set(id(m) for m in l.household or [l])
-        return [o for o in self.world.lives if o.home in places and id(o) not in mine and o.role != "visitor"]
+        return [o for o in self.world.lives if o.home in places and id(o) not in mine
+                and o.role not in ("visitor", "child")]
 
     # ---- every evening: neighbours ----
 
