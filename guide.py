@@ -423,6 +423,29 @@ def guide(w):
                          "relatives elsewhere and the dead. Click a relative in town to open them.", []),
     ]))
 
+    # ---- Land and building ----
+    from plots import AUCTION_DAYS, PERMIT_FEE, SALES
+    P = w.plots
+    from collections import Counter
+    c = Counter(pl.status for pl in P.plots)
+    out.append(("Land and building", [
+        (None, f"The town owns {c['town']} empty plots (the little squares along the streets). "
+               f"{c['forsale']} for sale, {c['building'] + c['sold'] + c['permit']} sold and being built on, "
+               f"{c['home']} new houses and {c['business']} new businesses so far.", []),
+        ("Buying a plot", f"Each season the mayor puts a few plots up for sale (Enterprise "
+                          f"{SALES['Enterprise Party']}, Labour {SALES['Harbour Labour']}, Culture "
+                          f"{SALES['Town & Culture']}, Green {SALES['Green Fjord']}): advertised in the paper, then "
+                          f"{AUCTION_DAYS} days of bids; the highest bid wins. A building permit from the Town Hall "
+                          f"costs {kr(PERMIT_FEE)} and takes a few days (and is sometimes refused).", []),
+        ("Building", "People who want to build (well-off adults with steady incomes) choose a house or, if "
+                     "they're good at something, a business that fits (a bakery café, a shop, a workshop). "
+                     "They build it themselves in the evenings and at weekends (friends help; slower and "
+                     "cheaper) or hire Fjordbuild Contractors (faster, dearer). Materials come in loads from "
+                     "Millbrook Timber & Tools; the bank lends for the build.", []),
+        ("On the map", "Light yellow: for sale. Medium yellow: sold and being built on (with scaffolding). "
+                       "Dark yellow: a finished home. Orange: a finished business.", []),
+    ]))
+
     # ---- Bank statements ----
     out.append(("Bank statements", [
         (None, "Every Sunday night each person and each business gets a statement for the week: "

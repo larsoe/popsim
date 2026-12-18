@@ -113,6 +113,9 @@ OPENING = {
     "photoshop":   (9, 18, MON_SAT),
     "campsite":    (0, 24, ALL_WEEK),
     "kindergarten": (7, 17, MON_FRI),
+    "builders":    (7, 17, MON_SAT),
+    "construction": (7, 16, MON_FRI),
+    "workshop":    (8, 17, MON_SAT),
     "cemetery":    (7, 21, ALL_WEEK),
 }
 
@@ -159,6 +162,10 @@ PLACE_INFO = {
     "campsite":    ("Campsite",         (150, 170, 100)),
     "nature":      ("Nature",           (110, 170, 110)),
     "kindergarten": ("Kindergarten",    (240, 190, 120)),
+    "builders":    ("Builders' merchant", (170, 140, 100)),
+    "construction": ("Contractor",      (150, 130, 110)),
+    "workshop":    ("Workshop",         (238, 135, 40)),
+    "site":        ("Building site",    (232, 192, 60)),
     "cemetery":    ("Cemetery",         (160, 175, 160)),
 }
 
@@ -443,6 +450,9 @@ PLACES = [
     # Families: a kindergarten, and the cemetery (with its chapel) on the hill
     ("Lakeside", "Little Fjord Kindergarten", "kindergarten", 70, -60, 4, "", (32, 22)),
     ("Forest Edge", "Hilltop Cemetery", "cemetery", -35, -100, 0, "", (60, 36)),
+    # Building: materials, and a contractor
+    ("Old Mill", "Millbrook Timber & Tools", "builders", 70, 70, 3, "", (34, 22)),
+    ("Old Mill", "Fjordbuild Contractors", "construction", 85, -40, 6, "", (30, 20)),
 ]
 
 

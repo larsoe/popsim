@@ -57,7 +57,7 @@ HOME_COL = (40, 110, 220)
 WORK_COL = (40, 160, 60)
 
 # Buttons in the bar: (label, action). None = a gap between groups.
-VERSION = "2026-12-17 t (families, children, death, cemetery, family trees)"
+VERSION = "2026-12-18 u (plots, building, contractors)"
 
 BUTTONS = [("Map", "map"), ("Network", "network"), ("Charts", "charts"), ("Businesses", "business"),
            ("Diary", "diary"), ("Paper", "paper"), ("People", "people"), ("Guide", "guide"),
@@ -399,6 +399,17 @@ class Viewer:
             self._flash()
             return
         scr.blit(self.background, (0, 0))
+        # Plots of land: for sale, being built on, finished (plots.py)
+        for pl in w.plots.plots:
+            col = w.plots.colour(pl)
+            if col is None:
+                continue
+            r = pygame.Rect(0, 0, pl.w + 2, pl.h + 2)
+            r.center = (pl.x, pl.y)
+            pygame.draw.rect(scr, col, r)
+            pygame.draw.rect(scr, (120, 95, 30), r, 1)
+            if pl.status == "building":           # (scaffolding)
+                pygame.draw.line(scr, (120, 95, 30), r.topleft, r.bottomright, 1)
         if self.show_routes:
             for line in w.town.lines:
                 off = road_offset(line) * 2
@@ -522,6 +533,9 @@ class Viewer:
             elif kind == "stop":
                 txt = f"{obj.name} stop ({', '.join(f'Line {n}' for n in obj.lines)}) - " \
                       f"{len(w.waiting[obj.name])} waiting"
+            elif kind == "plot":
+                txt = {"town": "A plot owned by the town", "forsale": "A plot for sale",
+                       "sold": "A sold plot", "permit": "A plot (permit pending)"}.get(obj.status, "A plot")
             elif kind == "place":
                 here = sum(1 for l in w.lives if l.loc is obj)
                 info = PLACE_INFO[obj.kind][0] if obj.kind != "nature" else obj.setting
@@ -738,6 +752,13 @@ class Viewer:
             y = self._bus_panel(self.sel[1], x, y)
         elif kind == "stop":
             y = self._stop_panel(self.sel[1], x, y)
+        elif kind == "plot":
+            pl = self.sel[1]
+            y = self._text("A plot of land", x, y, self.f_mid)
+            y = self._text(f"At {pl.stop}", x, y, self.f_small, DIM)
+            for ln in w.plots.describe(pl):
+                for part in wrap(ln, self.f_small, PANEL_W - 30):
+                    y = self._text(part, x, y, self.f_small)
         else:
             y = self._text("Click a person, bus, stop or building", x, y, self.f, DIM)
             y = self._text("to see who is there (TAB = random person)", x, y, self.f, DIM) + 6
@@ -1305,6 +1326,9 @@ class Viewer:
             if math.dist(pos, st.pos) <= 12:
                 return "stop", st
         nature = None
+        for pl in w.plots.plots:
+            if pl.site is None and abs(pos[0] - pl.x) <= pl.w / 2 + 2 and abs(pos[1] - pl.y) <= pl.h / 2 + 2:
+                return "plot", pl
         for p in w.town.places:
             pw, ph = p.size
             if abs(pos[0] - p.x) <= pw / 2 + 3 and abs(pos[1] - p.y) <= ph / 2 + 3:

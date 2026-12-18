@@ -42,6 +42,9 @@ JOB_TYPES = {
     "clinic":      ("nurse",              [(7, 15), (15, 23)], "rota7"),
     "school":      ("teacher",            [(8, 15)],           "weekdays"),
     "kindergarten": ("kindergarten teacher", [(7, 15), (9, 17)], "weekdays"),
+    "builders":    ("builders' merchant assistant", [(7, 15), (9, 17)], "rota6"),
+    "construction": ("builder",           [(7, 15)],           "weekdays"),
+    "workshop":    ("craftsperson",       [(8, 16)],           "rota6"),
     "grocery":     ("shop assistant",     [(7, 15), (14, 22)], "rota7"),
     "bookshop":    ("bookseller",         [(9, 17), (12, 20)], "rota6"),
     "record_shop": ("record store clerk", [(9, 17), (12, 20)], "rota6"),
@@ -452,6 +455,9 @@ class Planner:
                 cands.append((-0.5, fb))         # (time off work for a funeral)
             for b in fam.parent_blocks(life, date):
                 cands.append((0.2, b))
+            if hasattr(world, "plots"):
+                for prio, b in world.plots.owner_blocks(life, date):
+                    cands.append((prio, b))
         job = life.job if life.role == "worker" else None
         if world is not None and job is not None and (world.family.on_leave(life, date) or (
                 life.person.pregnant is not None and life.person.pregnant - date.total_days <= 2)):
@@ -467,7 +473,11 @@ class Planner:
         if job is not None and holiday and job.place.kind in HOLIDAY_SHUT:
             job = None                                # a day off
         if job is not None and wd in job.days:
-            cands.append((0, Block(job.start, job.end, "work", job.place, f"Working ({job.title})")))
+            site = world.plots.job_site(life) if world is not None and hasattr(world, "plots") else None
+            if site is not None:                      # (a contractor's builder: on a building site)
+                cands.append((0, Block(job.start, job.end, "work", site, f"Building at {site.stop} (builder)")))
+            else:
+                cands.append((0, Block(job.start, job.end, "work", job.place, f"Working ({job.title})")))
             if job.split:
                 cands.append((0, Block(job.split[0], job.split[1], "work", job.place,
                                        f"Working ({job.title})")))
@@ -772,6 +782,11 @@ class Planner:
             cem = g[1] if g else None
             if g is not None and "grave" not in used and self._open_for(cem, date, t + 2, 4):
                 opts.append((g[0], "grave", cem, 4, {}, g[2]))
+        pls = getattr(getattr(self, "world", None), "plots", None)
+        if pls is not None and "build" not in used and 8 * H <= t <= 17 * H:
+            hp = pls.help_option(life)
+            if hp is not None:
+                opts.append((hp[0], "build", hp[1], 12, {"help": True}, hp[2]))
         return opts
 
     def _raw_adult_options(self, life, date, t, avail, used):

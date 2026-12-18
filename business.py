@@ -57,12 +57,15 @@ RETAIL = {
     "game_shop":   (0.55, 280, {}),
     "sports_shop": (0.60, 260, {"factory": 0.3}),
     "cinema":      (0.50, 550, {}),
+    "builders":    (0.65, 400, {"factory": 0.3}),
 }
 # Producers sell outside town: revenue per worked shift (x the wage), materials share, rent
 PRODUCERS = {
     "factory": (1.55, 0.25, 1400),
     "harbour": (1.55, 0.25, 900),
     "office":  (1.45, 0.05, 1100),
+    "workshop": (1.5, 0.25, 350),           # (furniture, repairs, bread... sold around the region)
+    "construction": (0.9, 0.10, 500),       # (jobs outside town; plus building contracts here)
 }
 PUBLIC = {"townhall", "university", "clinic", "school", "library", "depot", "stadium", "worship", "community",
           "kindergarten"}
@@ -546,22 +549,27 @@ class Economy:
                 ev.cancelled = True
                 w.log("events", f"The {ev.name} was cancelled: {place.name} has closed")
 
-    def reopen(self, b, date):
-        """Someone opens a new business in empty premises."""
+    def reopen(self, b, date, owner=None):
+        """Someone opens a new business in empty premises (owner given: a building they built)."""
         w, rng = self.world, self.world.rng
         place = b.place
         if not hasattr(place, "orig_name"):
             place.orig_name = place.name
-        taken = {p.name for p in w.town.places}
-        names = [n for n in NEW_NAMES.get(b.kind, []) if n not in taken]
         old = place.name
-        if names:
-            place.name = rng.choice(names)
-        # A local who is out of work (and not a student) may take the plunge
-        cands = [l for l in w.lives if l.role == "unemployed" and 25 <= l.person.age(w.now) < 67]
-        owner = None
-        if cands and rng.random() < 0.75:
-            owner = max(cands, key=lambda l: l.person.extraversion + l.person.openness + rng.random())
+        built = owner is not None
+        if not built:
+            taken = {p.name for p in w.town.places}
+            names = [n for n in NEW_NAMES.get(b.kind, []) if n not in taken]
+            if names:
+                place.name = rng.choice(names)
+            # A local who is out of work (and not a student) may take the plunge
+            cands = [l for l in w.lives if l.role == "unemployed" and 25 <= l.person.age(w.now) < 67]
+            if cands and rng.random() < 0.75:
+                owner = max(cands, key=lambda l: l.person.extraversion + l.person.openness + rng.random())
+        elif owner.job is not None:                   # (they leave their old job to run it)
+            owner.job.owner = False
+            w.vacancies.append(owner.job)
+            owner.job = None
         b.open = True
         place.closed = False
         b.opened_day = date.total_days
@@ -603,7 +611,7 @@ class Economy:
             self._supply(b, b.usage * 2.5)
         self.version += 1
         who = f"{owner.person.name} opened" if owner else "A new owner opened"
-        self.log(b, f"{who} {place.name} where {old} used to be"
+        self.log(b, f"{who} {place.name}" + ("" if built else f" where {old} used to be")
                  + (f" (with a {kr(loan.amount)} bank loan)" if loan else ""),
                  [owner.person.id] if owner else [])
 

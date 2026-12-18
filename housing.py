@@ -50,6 +50,8 @@ class Housing:
         self.arrears = {}         # id(household list) -> weeks behind
 
     def rent_of(self, home):
+        if getattr(home, "rent", None):
+            return home.rent                       # (a house someone built: plots.py)
         return RENT.get(getattr(home, "orig_name", home.name), 2200)
 
     def landlord(self, home):

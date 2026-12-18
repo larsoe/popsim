@@ -704,6 +704,27 @@ sisters, partners (and former partners), children and grandchildren; relatives e
 the dead (†, with dates) are shown too, and relatives in town can be clicked. Clicking the
 cemetery lists its graves.
 
+## Land and building
+
+About half the little squares along the streets are **plots owned by the town**. Each season the
+mayor puts a few up for sale (Enterprise 4, Labour and Culture 2, Green 1): advertised in the
+paper's new "Land and building" section, then a week of bids above a minimum price (dearer in the
+middle of town); the highest bid wins and the money goes to the town. A building permit from the
+Town Hall costs 5 000 kr, takes a few days, and is now and then refused.
+
+Some well-off adults dream of building: usually a family house, or (if they're good at
+something) a business that fits: a bakery café, a bookshop, a record shop, a sports shop, a photo
+studio, a workshop... They either build it themselves (evenings and weekends on the site, friends
+helping, slower and cheaper, and how handy they are matters) or hire **Fjordbuild Contractors**,
+whose builders work on the site (faster, dearer, paid as the work goes on). Materials come in
+loads from **Millbrook Timber & Tools**; the work only goes as far as the materials. The bank lends
+for the build (a construction loan). A finished house is moved into (or let out if they already
+own a home); a finished business opens with the builder as owner and manager.
+
+On the map: light yellow = for sale, medium yellow (with scaffolding) = sold and being built on,
+dark yellow = a finished home, orange = a finished business. Click a plot to see its owner, bids
+or progress.
+
 ## Tuning knobs
 
 - `town.py`: `STOPS`, `LINES`, `PLACES` (the map), `OPENING`, `BUS_EVERY`, `WALK_PX_PER_TICK`,

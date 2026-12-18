@@ -75,6 +75,7 @@ from classes import Classes
 from ownership import Ownership
 from statements import Statements
 from family import Family
+from plots import Plots
 import routine as routine_mod
 
 # News that goes into the diary of a business it mentions (chit-chat and
@@ -199,6 +200,7 @@ class World:
         self.ownership = Ownership(self)
         self.statements = Statements(self)
         self.family = Family(self)
+        self.plots = Plots(self)
         self._new_day()
 
     # ---- helpers ----
@@ -384,6 +386,7 @@ class World:
         self.market.daily(date)
         self.ownership.daily(date)
         self.family.daily(date)
+        self.plots.daily(date)
         self.market.landlords_daily(date)
         self.gossip.daily(date)
         if date.day == 1 or not self.classes.courses and date.total_days == self.politics.start_day:
@@ -1332,11 +1335,14 @@ class World:
                          places=[b.place])
         if b.kind == "work":
             planned = b.end - b.start
-            if l.job and l.job.place is b.place:
+            site = b.place.kind == "site" and l.job is not None
+            if l.job and (l.job.place is b.place or site):
                 # Paid for the time they were there (late = less pay)
                 share = min(1.0, present / max(1, planned))
                 pay = round(WAGE.get(l.job.title, 1000) * share)
-                paid = self.economy.wage(l, b.place, pay)
+                paid = self.economy.wage(l, l.job.place, pay)
+                if site:                              # (a builder on a building site)
+                    self.plots.worked(l, b.place, present / 6)
                 late = b.data.get("late", 0)
                 self.diary(l, f"Worked at {b.place.name} (+{paid:.0f} kr"
                            + (f", {late} min late" if late else "") + ")")
@@ -1400,6 +1406,15 @@ class World:
             return
         if b.kind == "christmas":
             p.change_mood(0.05)
+            return
+        if b.kind == "build":
+            self.plots.worked(l, b.place, present / 6)
+            self.diary(l, b.label)
+            return
+        if b.kind == "materials":
+            pl = b.data["plot"]
+            if pl.status == "building" and self.plots._buy_load(pl, "self"):
+                self.diary(l, f"Bought building materials for {pl.project['label']}")
             return
         if b.kind == "funeral":
             self.family.at_funeral(l, b.data["funeral"])
@@ -1845,6 +1860,6 @@ class World:
                 "restaurant": "social", "dinner": "social", "garden": "shopping",
                 "petshop": "shopping", "vet": "shopping", "dogwalk": "outdoor", "gym": "outdoor",
                 "school": "work", "kindergarten": "work", "teenwork": "work", "dropoff": "travel",
-                "funeral": "culture", "grave": "outdoor",
+                "funeral": "culture", "grave": "outdoor", "build": "work", "materials": "shopping",
                 "doctor": "shopping", "viewing": "shopping", "christmas": "home", "class": "outdoor",
                 "photoshop": "shopping", "club_photo": "social", "exhibition": "culture"}.get(k, "home")

@@ -205,6 +205,12 @@ class Newspaper:
             elif kind == "health":
                 if "joined" not in text:
                     add("Health", text, ids)
+            elif kind == "plots":
+                add("Land and building", text, ids)
+                if text.startswith("SOLD:") or "opened" in text or "is finished" in text:
+                    stories.append((5, text.split(":")[0] if text.startswith("SOLD") else
+                                    f"New in town: {text.split(' opened ')[-1].split(',')[0]}"
+                                    if "opened" in text else "A new house is finished", text, ids))
             elif kind == "family":
                 if " died" in text:
                     add("Births and deaths", "† " + text, ids)
@@ -421,7 +427,7 @@ class Newspaper:
             add("What's on", "At the cinema: " + ", ".join(f.short_title for f in w.showing))
 
         self._stats = Counter(w.stats)
-        order = ["Births and deaths", "Politics", "Town talk", "Faith", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
+        order = ["Births and deaths", "Politics", "Town talk", "Land and building", "Faith", "Sports", "Goals reached", "Business", "Jobs", "Comings and goings",
                  "Homes for sale", "Homes and rent", "Arts", "Health", "Gardens", "Pets", "Courses and degrees", "The weekend boat", "Buses", "Birthdays",
                  "Visitors", "Weather", "What's on"]
         for title in order:
